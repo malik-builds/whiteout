@@ -41,7 +41,7 @@ React and TypeScript, built as an installable offline web app. The storm math (w
 All of the app's code was written during the hackathon (see the commit history). Libraries: React, Vite, vite-plugin-pwa, WebLLM, qrcode-generator, IBM Plex fonts. Data: Open-Meteo, the National Weather Service. I used Claude Code as an AI coding assistant.
 
 ### Challenges
-- Making AI safe enough for an emergency. The solution was to stop letting the AI decide anything: it can only reword, and any change to a number throws its version away.
+- Making AI safe enough for an emergency. The solution was to stop letting the AI decide anything. It only helps understand oddly worded questions and offers simpler wording under the exact answer, and any change to a number throws its version away. In testing, the small model once kept every number but changed the advice, so the exact answer now always comes first.
 - Fitting a household's whole status into one 160-character text that survives copy and paste.
 
 ### What I learned
@@ -65,7 +65,7 @@ A pilot with a Cleveland-area block club and community emergency response team, 
 **Innovation (25%).**
 - The **Whiteout Packet**: a household's status in at most 160 GSM-7 characters with a checksum. It travels by SMS, QR code or paper.
 - **Silence as risk**: triage ranks households by hours to harm and escalates vulnerable households that have gone quiet.
-- An **on-device LLM with a number guard**: Qwen2.5 0.5B runs on WebGPU in the browser and may only reword approved answers. Any changed or invented number rejects its output.
+- An **on-device LLM with a number guard**: Qwen2.5 0.5B runs on WebGPU in the browser. It routes free-form questions and offers simpler wording under the approved answer. Any changed or invented number rejects its output.
 
 **Completeness and polish (25%).** Four working roles, live and replay modes, power-out mode, a printable fridge plan, phone layout, keyboard-accessible timeline, reduced-motion support.
 
