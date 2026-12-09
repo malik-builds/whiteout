@@ -1,0 +1,83 @@
+/* Whiteout design tokens.
+   Two themes on purpose: "snow" (daylight, grid up) and "grid-down"
+   (OLED black, battery saver). Switching between them is part of the story. */
+
+:root {
+  --font-sans: 'IBM Plex Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* snow theme */
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --ink: #0a111c;
+  --ink-2: #3c4757;
+  --muted: #6b7686;
+  --line: #d5dbe3;
+  --line-strong: #a9b3c0;
+
+  --hazard: #e0401b; /* life safety, the only loud color */
+  --hazard-soft: #fbe3db;
+  --warn: #c77d00;
+  --warn-soft: #fbefd6;
+  --cold: #0b6f8f; /* temperature and wind chill data */
+  --cold-soft: #d9eef4;
+  --ok: #1f7a4d;
+  --ok-soft: #dcf1e5;
+
+  --agent-forecaster: #0b6f8f;
+  --agent-planner: #3d4ad8;
+  --agent-safety: #e0401b;
+  --agent-neighbor: #7a3fb8;
+
+  --radius-s: 4px;
+  --radius-m: 10px;
+  --radius-l: 18px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 36px;
+  --space-7: 56px;
+
+  --text-xs: 0.75rem;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+  --text-hero: clamp(2.6rem, 1.4rem + 4.6vw, 5.2rem);
+
+  --shadow-card: 0 1px 0 rgb(10 17 28 / 0.04), 0 8px 24px -12px rgb(10 17 28 / 0.18);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 140ms;
+  --duration: 320ms;
+
+  color-scheme: light;
+}
+
+:root[data-grid='down'] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #111214;
+  --ink: #e9eef3;
+  --ink-2: #b7c0cb;
+  --muted: #7d8794;
+  --line: #22262c;
+  --line-strong: #3a414b;
+  --hazard: #ff6a3d;
+  --hazard-soft: #2a0f07;
+  --warn: #ffb020;
+  --warn-soft: #2a1d03;
+  --cold: #5cc8e6;
+  --cold-soft: #06222b;
+  --ok: #4fd18b;
+  --ok-soft: #062014;
+  --agent-forecaster: #5cc8e6;
+  --agent-planner: #8f98ff;
+  --agent-safety: #ff6a3d;
+  --agent-neighbor: #c08cff;
+  --shadow-card: none;
+  color-scheme: dark;
+}
