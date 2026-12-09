@@ -1,0 +1,327 @@
+// Full click-through QA of the built app: every button, every feature, every screen.
+// Usage: npm run build && npm run preview -- --port 5391, then: node scripts/qa.mjs
+import {chromium} from 'playwright';
+
+const BASE = process.env.WHITEOUT_URL ?? 'http://localhost:5391/';
+const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {});
+const results = [];
+const problems = [];
+
+async function check(name, fn) {
+  try {
+    const detail = await fn();
+    results.push({name, ok: true, detail: detail ?? ''});
+  } catch (err) {
+    results.push({name, ok: false, detail: String(err?.message ?? err).split('\n')[0].slice(0, 200)});
+  }
+}
+function expect(cond, msg) {
+  if (!cond) throw new Error(msg);
+}
+
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, permissions: ['clipboard-read', 'clipboard-write', 'geolocation'], geolocation: {latitude: 41.4993, longitude: -81.6944}, ...opts});
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 160)}`); });
+  page.on('requestfailed', (r) => problems.push(`request failed: ${r.url().slice(0, 100)} ${r.failure()?.errorText}`));
+  await page.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  return {ctx, page};
+}
+const clock = (page) => page.textContent('.clock-time');
+const h1 = (page) => page.textContent('main h1');
+const go = async (page, q = '') => { await page.goto(BASE + q); await page.waitForSelector('main h1'); };
+
+// ---------- My Storm ----------
+{
+  const {ctx, page} = await newPage();
+  await go(page);
+  await check('hero headline on load', async () => { const t = await h1(page); expect(t.includes('Be home by 2:00 AM'), t); return t; });
+  await check('play advances the clock, pause stops it', async () => {
+    const a = await clock(page);
+    await page.click('[aria-label="Play the storm forward"]');
+    await page.waitForTimeout(1400);
+    const b = await clock(page);
+    await page.click('[aria-label="Pause the storm"]');
+    await page.waitForTimeout(700);
+    const c = await clock(page);
+    await page.waitForTimeout(900);
+    expect(a !== b, 'clock did not move');
+    expect(c === (await clock(page)), 'clock kept moving after pause');
+    return `${a} -> ${b}`;
+  });
+  await check('timeline: arrow keys move one hour', async () => {
+    await go(page);
+    await page.focus('.tm-svg');
+    await page.keyboard.press('ArrowRight');
+    const t = await clock(page);
+    expect(t.includes('7:00 PM'), t);
+    await page.keyboard.press('ArrowLeft');
+    return t;
+  });
+  await check('timeline: clicking jumps the clock and headline changes', async () => {
+    const box = await page.locator('.tm-svg').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.5);
+    await page.waitForTimeout(300);
+    const t = await h1(page);
+    expect(!t.includes('Be home by 2:00 AM'), t);
+    return `${await clock(page)} · ${t}`;
+  });
+  await check('timeline: drag scrubs', async () => {
+    const box = await page.locator('.tm-svg').boundingBox();
+    await page.mouse.move(box.x + box.width * 0.1, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, box.y + 100, {steps: 8});
+    await page.mouse.up();
+    return await clock(page);
+  });
+  await check('play at the last hour restarts the replay', async () => {
+    await go(page, '?t=2022-12-26T23:00');
+    await page.click('[aria-label="Play the storm forward"]');
+    await page.waitForTimeout(800);
+    const t = await clock(page);
+    await page.click('[aria-label="Pause the storm"]');
+    expect(t.includes('Dec 22'), t);
+    return t;
+  });
+  await check('plan checkbox marks done and survives reload', async () => {
+    await go(page);
+    const before = await page.textContent('#plan-title');
+    await page.locator('.step-check').first().click();
+    const after = await page.textContent('#plan-title');
+    expect(before !== after, `${before} / ${after}`);
+    await page.reload();
+    await page.waitForSelector('#plan-title');
+    const kept = await page.textContent('#plan-title');
+    expect(kept === after, `after reload: ${kept}`);
+    await page.locator('.step-check').first().click();
+    return `${before} -> ${after}`;
+  });
+  await check('print button opens the print dialog', async () => {
+    await page.click('text=Print the fridge copy');
+    expect((await page.evaluate(() => window.__printed)) === 1, 'print not called');
+  });
+  await check('print layout shows only the fridge sheet', async () => {
+    await page.emulateMedia({media: 'print'});
+    const sheet = await page.isVisible('.print-sheet');
+    const top = await page.isVisible('.topbar');
+    await page.emulateMedia({media: 'screen'});
+    expect(sheet && !top, `sheet ${sheet} topbar ${top}`);
+  });
+  for (const pill of ['Can I drive to the store?', 'What if the power goes out?', 'Can I run the oven for heat?', 'How long can I be outside?']) {
+    await check(`Ask Whiteout pill: ${pill}`, async () => {
+      await page.click(`.ask-sugg >> text=${pill}`);
+      const text = await page.textContent('.ask-text');
+      const steps = await page.locator('.ask-trace li').count();
+      expect(text.length > 30 && steps >= 2, `${steps} steps: ${text}`);
+      return `${steps} agents · ${text.slice(0, 70)}`;
+    });
+  }
+  await check('Ask Whiteout: typed question + Enter', async () => {
+    await page.fill('.ask-form input', 'my grandma lives alone, should I check on her?');
+    await page.press('.ask-form input', 'Enter');
+    const t = await page.textContent('.ask-text');
+    expect(/check/i.test(t), t);
+    return t.slice(0, 80);
+  });
+  await check('Ask Whiteout: empty question does nothing', async () => {
+    await go(page);
+    await page.fill('.ask-form input', '   ');
+    await page.click('.ask-form button');
+    expect((await page.locator('.ask-answer').count()) === 0, 'answer shown for empty input');
+  });
+  await check('household toggle adds a medical step', async () => {
+    const before = await page.locator('.step').count();
+    await page.click('.toggle >> text=Oxygen, CPAP or other powered medical gear');
+    const after = await page.locator('.step').count();
+    await page.click('.toggle >> text=Oxygen, CPAP or other powered medical gear');
+    expect(after === before + 1, `${before} -> ${after}`);
+    return `${before} -> ${after} steps`;
+  });
+  await check('insulation select changes the furnace clock', async () => {
+    const a = await page.textContent('.fc-stats');
+    await page.selectOption('.selects select >> nth=1', 'drafty');
+    const b = await page.textContent('.fc-stats');
+    await page.selectOption('.selects select >> nth=1', 'average');
+    expect(a !== b, 'no change');
+    return `${a.slice(0, 30)} -> ${b.slice(0, 30)}`;
+  });
+  await check('heat select changes the plan wording', async () => {
+    await page.selectOption('.selects select >> nth=0', 'wood');
+    const hasHeatStep = await page.locator('.step >> text=Pick one small room').count();
+    await page.selectOption('.selects select >> nth=0', 'gas-forced-air');
+    expect(hasHeatStep === 0, 'wood stove still got the power-dependent heat step');
+  });
+  await check('Cut the power: dark mode + power-out panel, and back', async () => {
+    await page.click('text=Cut the power');
+    const dark = await page.evaluate(() => document.documentElement.dataset.grid);
+    const panel = await page.isVisible('.griddown');
+    await page.click('text=Power is out');
+    const back = await page.evaluate(() => document.documentElement.dataset.grid);
+    expect(dark === 'down' && panel && back === 'up', `${dark} ${panel} ${back}`);
+  });
+  await check('Cleveland live: real forecast loads, then back to replay', async () => {
+    await page.click('text=Cleveland live');
+    await page.waitForSelector('.clock-mode.live', {timeout: 15000});
+    const t = await h1(page);
+    const place = await page.textContent('.hero .eyebrow');
+    await page.click('text=Replay the 2022 blizzard');
+    await page.waitForSelector('.clock-mode.replay');
+    return `${place.trim()} · ${t}`;
+  });
+  await check('Use my live forecast (location allowed)', async () => {
+    await page.click('text=Use my live forecast');
+    await page.waitForSelector('.clock-mode.live', {timeout: 15000});
+    const place = await page.textContent('.hero .eyebrow');
+    await page.click('text=Replay the 2022 blizzard');
+    return place.trim();
+  });
+  await check('bad deep link falls back to the start', async () => {
+    await go(page, '?t=garbage&view=nope');
+    expect((await h1(page)).includes('Be home by'), 'did not fall back');
+  });
+  await ctx.close();
+}
+
+// ---------- My Block ----------
+let packetText = '';
+{
+  const {ctx, page} = await newPage();
+  await go(page, '?t=2022-12-23T12:00&view=block');
+  await check('block: five neighbors, headline', async () => {
+    const n = await page.locator('.nb').count();
+    expect(n === 5, `${n} neighbors`);
+    return await h1(page);
+  });
+  await check('block: check-in links are sms: with a body', async () => {
+    const hrefs = await page.locator('.nb a.btn').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(hrefs.length === 5 && hrefs.every((h) => /^sms:\d+[?&]body=/.test(h)), hrefs[0]);
+    return hrefs[0].slice(0, 40);
+  });
+  await check('block: "Reached them" clears a silent alarm', async () => {
+    const row = page.locator('.nb.status-silent').first();
+    expect((await row.count()) === 1, 'no silent neighbor');
+    const name = await row.locator('.nb-name').textContent();
+    await row.locator('text=Reached them').click();
+    const still = await page.locator('.nb.status-silent .nb-name', {hasText: name}).count();
+    expect(still === 0, `${name} still silent`);
+    return name;
+  });
+  await check('block: packet updates live from the form, fits one text', async () => {
+    await page.fill('.pk-form input >> nth=0', 'Malik');
+    await page.selectOption('.pk-form select >> nth=0', 'help');
+    await page.selectOption('.pk-form select >> nth=1', 'off');
+    await page.fill('.pk-form input[type=number]', '58');
+    await page.click('.pk-needs >> text=heat');
+    await page.click('.pk-needs >> text=meds');
+    packetText = (await page.textContent('.pk-text code')).trim();
+    expect(packetText.includes('Malik') && packetText.includes('S:help') && packetText.includes('58F') && packetText.length <= 160, packetText);
+    expect((await page.locator('.qr path').getAttribute('d')).length > 100, 'empty QR');
+    return `${packetText.length} chars`;
+  });
+  await check('block: Copy puts the packet on the clipboard', async () => {
+    await page.click('.pk-text >> text=Copy');
+    const clip = await page.evaluate(() => navigator.clipboard.readText());
+    expect(clip === packetText, clip);
+  });
+  await check('block: Text it is an sms: link', async () => {
+    const href = await page.locator('.pk-text a.btn').getAttribute('href');
+    expect(href.startsWith('sms:') && href.includes(encodeURIComponent('WO1')), href.slice(0, 40));
+  });
+  await check('block: pasted packet is accepted, garbage rejected', async () => {
+    await page.fill('.rx', `hey here is my status ${packetText} thanks`);
+    await page.click('text=Add to the board');
+    const ok = await page.textContent('[role=status]');
+    await page.fill('.rx', 'WO1 this is not a packet *ZZ');
+    await page.click('text=Add to the board');
+    const bad = await page.textContent('.rx-row [role=status]');
+    expect(/1 added/.test(ok) && /rejected/.test(bad), `${ok} / ${bad}`);
+    return `${ok} / ${bad}`;
+  });
+  await check('board: pasted packet shows on the responder board', async () => {
+    await page.click('.tab >> text=Responders');
+    await page.click('text=/Show all \\d+ households/');
+    const names = await page.locator('.rank-name').allTextContents();
+    const mine = await page.locator('.rank', {hasText: 'Malik'}).locator('.rank-new').count();
+    expect(names.some((n) => n.includes('Malik')) && mine === 1, `${names.length} ranked, Malik missing or unmarked`);
+    return `${names.length} ranked, Malik marked "by text"`;
+  });
+  await ctx.close();
+}
+
+// ---------- Responders + Safety ----------
+{
+  const {ctx, page} = await newPage();
+  await go(page, '?t=2022-12-23T12:00&view=board');
+  await check('board: ranked list with reasons + silence map', async () => {
+    const n = await page.locator('.rank').count();
+    const reasons = await page.locator('.rank-reasons li').count();
+    const blocks = await page.locator('.sb').count();
+    expect(n > 5 && reasons > n && blocks > 5, `${n} ${reasons} ${blocks}`);
+    return `${n} ranked, ${blocks} blocks · #1 ${await page.locator('.rank-name').first().textContent()}`;
+  });
+  await check('board: before the storm nobody is in danger', async () => {
+    await go(page, '?t=2022-12-22T20:00&view=board');
+    return await h1(page);
+  });
+  await check('safety: all evals pass, filters work', async () => {
+    await go(page, '?view=safety');
+    const t = await h1(page);
+    expect(/83 of 83/.test(t), t);
+    const all = await page.locator('.evals li').count();
+    await page.click('.seg >> text=block');
+    const block = await page.locator('.evals li').count();
+    const fails = await page.locator('.ev-fail').count();
+    expect(block < all && fails === 0, `${all} ${block} ${fails}`);
+    return `${all} evals, ${block} blocks, ${fails} fail`;
+  });
+  await ctx.close();
+}
+
+// ---------- Phone layout + speed ----------
+{
+  const {ctx, page} = await newPage({viewport: {width: 375, height: 812}, isMobile: true, hasTouch: true});
+  for (const v of ['storm', 'block', 'board', 'safety']) {
+    await check(`phone: no sideways scroll on ${v}`, async () => {
+      await go(page, `?t=2022-12-23T12:00&view=${v}`);
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(w <= 376, `scrollWidth ${w}`);
+    });
+  }
+  await ctx.close();
+}
+{
+  const {ctx, page} = await newPage();
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', {offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8});
+  await check('speed: first load on a slow 4G phone connection', async () => {
+    const t0 = Date.now();
+    await page.goto(BASE, {waitUntil: 'load'});
+    await page.waitForSelector('main h1');
+    const lcp = await page.evaluate(() => new Promise((res) => {
+      new PerformanceObserver((l) => { const e = l.getEntries(); res(Math.round(e[e.length - 1].startTime)); }).observe({type: 'largest-contentful-paint', buffered: true});
+      setTimeout(() => res(-1), 3000);
+    }));
+    const bytes = await page.evaluate(() => performance.getEntriesByType('resource').reduce((a, r) => a + (r.transferSize || 0), 0));
+    return `headline visible in ${Date.now() - t0} ms, LCP ${lcp} ms, ${Math.round(bytes / 1024)} KB transferred`;
+  });
+  await check('speed: tab switch and plan rebuild', async () => {
+    const t = await page.evaluate(async () => {
+      const tabs = [...document.querySelectorAll('.tab')];
+      const t0 = performance.now();
+      for (const tab of tabs) { tab.click(); await new Promise((r) => requestAnimationFrame(() => r())); }
+      return Math.round((performance.now() - t0) / tabs.length);
+    });
+    return `${t} ms per tab`;
+  });
+  await ctx.close();
+}
+
+await browser.close();
+const failed = results.filter((r) => !r.ok);
+for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  ->  ${r.detail}` : ''}`);
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+const uniq = [...new Set(problems)];
+console.log(uniq.length ? `Console/network problems:\n${uniq.join('\n')}` : 'No console errors, page errors or failed requests.');
+process.exit(failed.length || uniq.length ? 1 : 0);

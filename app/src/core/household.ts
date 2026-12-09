@@ -2,7 +2,7 @@
 // each step has a "do it by" time worked backward from the hazard it protects against.
 import type {Storm} from './weather.ts';
 import {findHazards, lastSafeTravel, type Hazard} from './hazards.ts';
-import {furnaceOutForecast, type Insulation} from './physics.ts';
+import {heatLoss, type Insulation} from './physics.ts';
 import {clockTime, dayLabel} from './format.ts';
 
 export type Household = {
@@ -45,7 +45,7 @@ export type Step = {
 export type Plan = {
   hazards: Hazard[];
   travel: {lastSafe: string; dangerFrom: string} | null;
-  furnace: {hoursTo55: number | null; hoursTo40: number | null; startTime: string};
+  furnace: {hoursTo55: number | null; peopleF: number; hoursToPeople: number | null; startTime: string; spanH: number};
   steps: Step[];
 };
 
@@ -62,7 +62,8 @@ export function buildPlan(storm: Storm, home: Household, fromIndex = 0): Plan {
   const hazards = findHazards(hours);
   const travel = lastSafeTravel(hours, 0);
   const outageAt = Math.min(stormStart(hazards, {...storm, hours}), Math.max(0, hours.length - 1));
-  const cooling = furnaceOutForecast(68, hours.slice(outageAt).map((h) => h.tempF), home.insulation);
+  const outdoor = hours.slice(outageAt).map((h) => h.tempF);
+  const cooling = heatLoss(68, outdoor, home.insulation, home.olderAdults || home.infants);
   const startTime = hours[outageAt]?.time ?? hours[0]?.time ?? '';
   const steps: Step[] = [];
   const before = travel?.lastSafe ?? null;
@@ -79,7 +80,7 @@ export function buildPlan(storm: Storm, home: Household, fromIndex = 0): Plan {
     steps.push({id: 'fridge-meds', by: before, agent: 'Safety', priority: 1, why: 'Insulin and some medicines spoil without cold storage', text: 'Put a cooler and ice packs next to the fridge for refrigerated medicine. Keep the fridge closed during an outage.'});
   }
   if (gasHeatNeedsPower) {
-    steps.push({id: 'heat-backup', by: before, agent: 'Planner', priority: 1, why: furnaceWhy(home, cooling.hoursTo55, cooling.hoursTo40), text: 'Pick one small room to keep warm: close its doors, hang blankets over windows, gather everyone there if the heat goes out.'});
+    steps.push({id: 'heat-backup', by: before, agent: 'Planner', priority: 1, why: furnaceWhy(home, cooling.hoursTo55, cooling.peopleF, cooling.hoursToPeople), text: 'Pick one small room to keep warm: close its doors, hang blankets over windows, gather everyone there if the heat goes out.'});
   }
   if (home.exteriorWallPipes) {
     steps.push({id: 'pipes', by: before, agent: 'Planner', priority: 2, why: 'Pipes in outside walls freeze first', text: 'Open the cabinet doors under sinks on outside walls and let the faucets drip.'});
@@ -93,11 +94,11 @@ export function buildPlan(storm: Storm, home: Household, fromIndex = 0): Plan {
   steps.push({id: 'phones', by: before, agent: 'Planner', priority: 2, why: 'Phones are your only link if power and internet go', text: 'Charge every phone and power bank. Save this plan for offline use.'});
 
   steps.sort((a, b) => a.priority - b.priority || (a.by ?? '9').localeCompare(b.by ?? '9'));
-  return {hazards, travel, furnace: {hoursTo55: cooling.hoursTo55, hoursTo40: cooling.hoursTo40, startTime}, steps};
+  return {hazards, travel, furnace: {hoursTo55: cooling.hoursTo55, peopleF: cooling.peopleF, hoursToPeople: cooling.hoursToPeople, startTime, spanH: outdoor.length}, steps};
 }
 
-function furnaceWhy(home: Household, to55: number | null, to40: number | null): string {
+function furnaceWhy(home: Household, to55: number | null, peopleF: number, toPeople: number | null): string {
   const base = home.heat === 'gas-forced-air' ? 'A gas furnace still needs electricity to run its blower' : 'Your heat runs on electricity';
   if (to55 === null) return base;
-  return `${base}. If power fails, your home drops to 55°F in about ${Math.round(to55)} h${to40 !== null ? ` and 40°F in about ${Math.round(to40)} h` : ''}.`;
+  return `${base}. If power fails when the storm hits, your home drops to 55°F in about ${Math.round(to55)} h${toPeople !== null ? ` and ${peopleF}°F in about ${Math.round(toPeople)} h` : ''}.`;
 }

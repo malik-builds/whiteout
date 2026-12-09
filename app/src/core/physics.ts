@@ -84,6 +84,19 @@ export function hoursToTemp(curve: CoolingPoint[], f: number): number | null {
   return null;
 }
 
+export const PIPES_AT_RISK_F = 55;
+export const PEOPLE_AT_RISK_F = 40; // healthy adults
+export const VULNERABLE_AT_RISK_F = 50; // babies and older adults lose heat much faster
+
+export type HeatLoss = {hoursTo55: number | null; peopleF: number; hoursToPeople: number | null; curve: CoolingPoint[]};
+
+/** One summary used everywhere (clock, plan, Ask Whiteout, fridge sheet) so the numbers always agree. */
+export function heatLoss(startIndoorF: number, outdoorF: number[], insulation: Insulation, vulnerable: boolean): HeatLoss {
+  const r = furnaceOutForecast(startIndoorF, outdoorF, insulation);
+  const peopleF = vulnerable ? VULNERABLE_AT_RISK_F : PEOPLE_AT_RISK_F;
+  return {hoursTo55: r.hoursTo55, peopleF, hoursToPeople: vulnerable ? hoursToTemp(r.curve, peopleF) : r.hoursTo40, curve: r.curve};
+}
+
 /** Wind chill for every forecast hour, plus the worst hour. */
 export function worstWindChill(hours: {tempF: number; windMph: number; time: string}[]) {
   let worst = {time: '', windChill: Infinity, tempF: 0, windMph: 0};

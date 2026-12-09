@@ -6,7 +6,7 @@ import type {Storm} from './weather.ts';
 import type {Household} from './household.ts';
 import {buildPlan} from './household.ts';
 import {hourRisk} from './hazards.ts';
-import {windChillF, frostbiteRisk} from './physics.ts';
+import {windChillF, frostbiteRisk, heatLoss} from './physics.ts';
 import {reviewText, type Verdict} from './guardian.ts';
 import {clockTime, dayLabel, inHours, addHours} from './format.ts';
 
@@ -28,13 +28,16 @@ export function classify(question: string): Intent {
   return ROUTES.find(([, re]) => re.test(question))?.[0] ?? 'general';
 }
 
-export function ask(question: string, storm: Storm, home: Household, index: number): Answer {
+export const INTENTS: readonly Intent[] = ['travel', 'heat', 'pipes', 'outside', 'neighbors', 'when', 'general'];
+
+/** `routed` lets the on-device model supply the intent when the keyword router has no match. */
+export function ask(question: string, storm: Storm, home: Household, index: number, routed?: Intent): Answer {
   const trace: TraceStep[] = [];
   const now = storm.hours[index];
   const risk = hourRisk(now);
   const wc = windChillF(now.tempF, now.windMph);
-  const intent = classify(question);
-  trace.push({agent: 'Dispatcher', tool: 'classify', note: `Intent: ${intent}.`});
+  const intent = routed ?? classify(question);
+  trace.push({agent: 'Dispatcher', tool: routed ? 'on-device model' : 'classify', note: `Intent: ${intent}.`});
 
   // The Guardian reads the question first: a dangerous plan is stopped before anything else.
   const pre = reviewText(question, {travel: risk.travel, windChillF: wc, generator: home.generator});
@@ -65,9 +68,11 @@ function compose(intent: Intent, c: Ctx): string {
       if (risk.travel === 'avoid') return `Do not drive now. ${nextSafeWindow(storm, index)}`;
       return 'Roads look manageable for now. Check again before you leave; conditions can change within an hour.';
     case 'heat': {
-      const f = plan.furnace;
+      // Same model and thresholds as the furnace-out clock, starting from this hour.
+      const f = heatLoss(68, storm.hours.slice(index, index + 36).map((h) => h.tempF), c.home.insulation, c.home.olderAdults || c.home.infants);
+      const who = f.peopleF === 50 ? ' (risky for babies and older adults)' : '';
       if (f.hoursTo55 === null) return 'Your home should stay above 55°F for as far as the forecast reaches, but plan as if it might not: keep doors closed and stay in one room to hold warmth.';
-      return `If the heat fails, your home falls to 55°F in about ${inHours(f.hoursTo55)}${f.hoursTo40 !== null ? ` and 40°F in about ${inHours(f.hoursTo40)}` : ''}. Pick one small room, close it off, cover the windows and gather everyone there. Never use the oven, a grill or a generator indoors.`;
+      return `If the heat fails now, your home falls to 55°F in about ${inHours(f.hoursTo55)}${f.hoursToPeople !== null ? ` and ${f.peopleF}°F${who} in about ${inHours(f.hoursToPeople)}` : ''}. Pick one small room, close it off, cover the windows and gather everyone there. Never use the oven, a grill or a generator indoors.`;
     }
     case 'pipes':
       return 'Open the cabinet doors under sinks on outside walls and let those faucets drip. If the power goes out for long, shut the main water valve and drain the lines before the house drops below 40°F.';

@@ -37,3 +37,13 @@ test('heat question uses the furnace-out forecast', () => {
   const a = ask('What if the power goes out?', storm, DEFAULT_HOUSEHOLD, at('2022-12-23T08:00'));
   assert.match(a.text, /55°F in about/);
 });
+
+test('heat answer matches the furnace-out clock exactly (same model, same hour, same thresholds)', async () => {
+  const {heatLoss} = await import('./physics.ts');
+  const {inHours} = await import('./format.ts');
+  const i = at('2022-12-22T18:00');
+  const f = heatLoss(68, storm.hours.slice(i, i + 36).map((h) => h.tempF), DEFAULT_HOUSEHOLD.insulation, true);
+  const a = ask('What if the power goes out?', storm, DEFAULT_HOUSEHOLD, i);
+  assert.ok(a.text.includes(`55°F in about ${inHours(f.hoursTo55!)}`), a.text);
+  assert.ok(a.text.includes(`50°F`), a.text);
+});

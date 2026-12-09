@@ -6,6 +6,7 @@ import {useSyncExternalStore} from 'react';
 import type {MLCEngineInterface, InitProgressReport} from '@mlc-ai/web-llm';
 import {numbersPreserved, inventsNumbers} from '../core/numbers.ts';
 import {reviewText} from '../core/guardian.ts';
+import {INTENTS, type Intent} from '../core/assistant.ts';
 
 export const MODEL_ID = 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
 const MODEL_FALLBACK = 'Qwen2.5-0.5B-Instruct-q4f32_1-MLC'; // GPUs without 16-bit float shaders
@@ -67,11 +68,36 @@ export type Rewrite = {text: string; used: 'model' | 'tools'; reason: string};
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Ask the model to make an approved answer warmer and simpler, then verify it. Calls run one at a time. */
-export function rewrite(question: string, approved: string): Promise<Rewrite> {
-  const run = queue.then(() => rewriteNow(question, approved));
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job);
   queue = run.catch(() => undefined);
   return run;
+}
+
+/**
+ * The model's main job: understand a question the keyword router could not place.
+ * It can only pick one of the fixed intents; anything else falls back to 'general'.
+ */
+export function routeIntent(question: string): Promise<Intent> {
+  if (!engine) return Promise.resolve('general');
+  const e = engine;
+  return serial(async () => {
+    const reply = await e.chat.completions.create({
+      temperature: 0,
+      max_tokens: 6,
+      messages: [
+        {role: 'system', content: 'Classify a winter storm question. Answer with exactly one word from: travel (driving, roads, going somewhere), heat (power outage, furnace, staying warm indoors), pipes (plumbing, frozen water), outside (being outdoors, shoveling, frostbite, pets), neighbors (checking on family, elderly, neighbors), when (timing of the storm), general.'},
+        {role: 'user', content: question},
+      ],
+    });
+    const word = (reply.choices[0]?.message?.content ?? '').toLowerCase().match(/[a-z]+/)?.[0] ?? '';
+    return (INTENTS as readonly string[]).includes(word) ? (word as Intent) : 'general';
+  });
+}
+
+/** Ask the model to make an approved answer warmer and simpler, then verify it. Calls run one at a time. */
+export function rewrite(question: string, approved: string): Promise<Rewrite> {
+  return serial(() => rewriteNow(question, approved));
 }
 
 async function rewriteNow(question: string, approved: string): Promise<Rewrite> {
@@ -85,8 +111,8 @@ async function rewriteNow(question: string, approved: string): Promise<Rewrite> 
     ],
   });
   const text = (reply.choices[0]?.message?.content ?? '').replace(/[*_#`]/g, '').replace(/\s+/g, ' ').trim();
-  if (!text) return {text: approved, used: 'tools', reason: 'Model returned nothing'};
-  if (!numbersPreserved(approved, text) || inventsNumbers(approved, text)) return {text: approved, used: 'tools', reason: 'Model changed a number, so its version was discarded'};
-  if (reviewText(text).verdict !== 'approve') return {text: approved, used: 'tools', reason: 'Safety agent rejected the reworded version'};
+  if (!text) return {text: approved, used: 'tools', reason: 'the model returned nothing'};
+  if (!numbersPreserved(approved, text) || inventsNumbers(approved, text)) return {text: approved, used: 'tools', reason: 'it changed a number'};
+  if (reviewText(text).verdict !== 'approve') return {text: approved, used: 'tools', reason: 'the safety agent rejected it'};
   return {text, used: 'model', reason: 'Reworded on this device; every number checked'};
 }

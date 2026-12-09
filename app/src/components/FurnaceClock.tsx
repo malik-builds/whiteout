@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 import type {Hour} from '../core/weather.ts';
-import {furnaceOutForecast, hoursToTemp, type Insulation} from '../core/physics.ts';
+import {heatLoss, type Insulation} from '../core/physics.ts';
 import {addHours, clockTime, dayLabel, inHours} from '../core/format.ts';
 
 type Props = {
@@ -19,7 +19,7 @@ const SPAN_H = 36;
 /** If the heat dies right now, when do the pipes and the people get into trouble? */
 export function FurnaceClock({hours, insulation, startIndoorF = 68, medicalRunwayH = null, vulnerable = false}: Props) {
   const outdoor = hours.slice(0, SPAN_H).map((h) => h.tempF);
-  const r = useMemo(() => furnaceOutForecast(startIndoorF, outdoor, insulation), [startIndoorF, outdoor.join(','), insulation]); // eslint-disable-line react-hooks/exhaustive-deps
+  const r = useMemo(() => heatLoss(startIndoorF, outdoor, insulation, vulnerable), [startIndoorF, outdoor.join(','), insulation, vulnerable]); // eslint-disable-line react-hooks/exhaustive-deps
   const start = hours[0]?.time ?? '';
   const x = (h: number) => PAD.l + (h / SPAN_H) * (W - PAD.l - PAD.r);
   const y = (f: number) => PAD.t + ((72 - f) / (72 - 0)) * (H - PAD.t - PAD.b);
@@ -27,10 +27,10 @@ export function FurnaceClock({hours, insulation, startIndoorF = 68, medicalRunwa
   const area = `${line}L${x(r.curve[r.curve.length - 1].hour)},${y(0)}L${x(0)},${y(0)}Z`;
 
   // Babies and older adults are at risk of hypothermia at much warmer indoor temperatures.
-  const peopleF = vulnerable ? 50 : 40;
+  const peopleF = r.peopleF;
   const marks = [
     {f: 55, label: 'Pipes at risk', hours: r.hoursTo55, cls: 'fc-warn'},
-    {f: peopleF, label: vulnerable ? 'Risky for babies and older adults' : 'Dangerous for people', hours: vulnerable ? hoursToTemp(r.curve, 50) : r.hoursTo40, cls: 'fc-danger'},
+    {f: peopleF, label: vulnerable ? 'Risky for babies and older adults' : 'Dangerous for people', hours: r.hoursToPeople, cls: 'fc-danger'},
   ];
   const span = outdoor.length;
 

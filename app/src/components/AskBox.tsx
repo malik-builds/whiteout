@@ -1,7 +1,7 @@
 import {useRef, useState, type FormEvent} from 'react';
 import {useStore} from '../state/store.tsx';
-import {ask, type Answer} from '../core/assistant.ts';
-import {useBrain, loadBrain, rewrite, MODEL_LABEL, type Rewrite} from '../ai/brain.ts';
+import {ask, classify, type Answer} from '../core/assistant.ts';
+import {useBrain, loadBrain, rewrite, routeIntent, MODEL_LABEL, type Rewrite} from '../ai/brain.ts';
 
 const SUGGESTIONS = ['Can I drive to the store?', 'What if the power goes out?', 'Can I run the oven for heat?', 'How long can I be outside?'];
 
@@ -14,14 +14,18 @@ export function AskBox() {
   const brain = useBrain();
   const latest = useRef(0);
 
-  const run = (question: string) => {
+  const run = async (question: string) => {
     if (!question.trim()) return;
-    const a = ask(question, state.storm, state.household, state.hourIndex);
-    setAnswer({...a, q: question});
-    setWorded(null);
     const id = ++latest.current;
-    // Only an approved answer may be reworded; blocks and changes stay word for word.
-    if (brain.status === 'ready' && a.verdict.verdict === 'approve') {
+    setWorded(null);
+    const aiOn = brain.status === 'ready';
+    // The on-device model only steps in when the keyword router cannot place the question.
+    const routed = aiOn && classify(question) === 'general' ? await routeIntent(question).catch(() => undefined) : undefined;
+    if (id !== latest.current) return;
+    const a = ask(question, state.storm, state.household, state.hourIndex, routed);
+    setAnswer({...a, q: question});
+    // A plain-language version is offered under the exact answer, never instead of it.
+    if (aiOn && a.verdict.verdict === 'approve') {
       rewrite(question, a.text)
         .then((r) => { if (id === latest.current) setWorded(r); })
         .catch(() => { if (id === latest.current) setWorded(null); });
@@ -53,8 +57,15 @@ export function AskBox() {
           {answer.verdict.verdict !== 'approve' && (
             <p className="ask-verdict mono">Safety agent: {answer.verdict.verdict === 'block' ? 'blocked' : 'changed'} this</p>
           )}
-          <p className="ask-text">{worded?.used === 'model' ? worded.text : answer.text}</p>
-          {worded && <p className={`ask-ai mono ${worded.used === 'model' ? 'is-model' : ''}`}>{worded.used === 'model' ? 'Reworded by the on-device model · every number verified' : worded.reason}</p>}
+          <p className="ask-text">{answer.text}</p>
+          {worded?.used === 'model' && (
+            <details className="ask-plain">
+              <summary className="mono">Simpler wording from the on-device AI</summary>
+              <p>{worded.text}</p>
+              <p className="fine">Every number checked against the answer above. If they ever differ, trust the answer above.</p>
+            </details>
+          )}
+          {worded && worded.used !== 'model' && <p className="ask-ai mono">Simpler AI wording skipped: {worded.reason.charAt(0).toLowerCase()}{worded.reason.slice(1)}</p>}
           {answer.verdict.source && (
             <p className="fine">Source: <a href={answer.verdict.source.url} target="_blank" rel="noopener noreferrer">{answer.verdict.source.org}, {answer.verdict.source.title}</a></p>
           )}

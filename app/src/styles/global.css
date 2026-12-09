@@ -491,3 +491,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--cold); outl
 }
 
 .fallback { margin: var(--space-4) 0 var(--space-5); padding-left: 1.2em; font-size: var(--text-l); display: grid; gap: 8px; }
+
+.rank-new { font-size: 0.66rem; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--cold-soft); color: var(--cold); }
+.show-all { margin-top: var(--space-3); }
+
+.ask-plain { margin-top: 8px; font-size: var(--text-s); }
+.ask-plain summary { cursor: pointer; font-size: 0.7rem; color: var(--agent-planner); }
+.ask-plain p { margin-top: 6px; }

@@ -19,9 +19,9 @@ export function PrintSheet({plan, place, nowTime}: Props) {
           {plan.hazards.filter((z) => z.severity === 3).slice(0, 3).map((z) => <p key={z.kind + z.start}>{z.title}: {clockTime(z.start)} {dayLabel(z.start)}</p>)}
         </div>
         <div>
-          <h2>If the heat goes out</h2>
-          <p>55°F (pipes): {f.hoursTo55 === null ? 'not in forecast' : `about ${inHours(f.hoursTo55)}, near ${clockTime(addHours(f.startTime, f.hoursTo55))}`}</p>
-          <p>40°F (people): {f.hoursTo40 === null ? 'not in forecast' : `about ${inHours(f.hoursTo40)}, near ${clockTime(addHours(f.startTime, f.hoursTo40))}`}</p>
+          <h2>If the heat goes out at {clockTime(f.startTime)}</h2>
+          <p>55°F (pipes): {f.hoursTo55 === null ? `not within ${f.spanH} h` : `about ${inHours(f.hoursTo55)}, near ${clockTime(addHours(f.startTime, f.hoursTo55))}`}</p>
+          <p>{f.peopleF}°F (people{f.peopleF === 50 ? ', older adults and babies' : ''}): {f.hoursToPeople === null ? `not within ${f.spanH} h` : `about ${inHours(f.hoursToPeople)}, near ${clockTime(addHours(f.startTime, f.hoursToPeople))}`}</p>
         </div>
         <div>
           <h2>Numbers</h2>

@@ -4,7 +4,9 @@
 const NUMBER = /-?\d+(?:[.:]\d+)?/g;
 
 export function numbersIn(text: string): string[] {
-  return (text.match(NUMBER) ?? []).map((n) => n.replace(/^-0$/, '0'));
+  // "2:00 AM" and "2 AM" are the same time; compare them as the same number.
+  const normalized = text.replace(/\b(\d{1,2}):00\b/g, '$1');
+  return (normalized.match(NUMBER) ?? []).map((n) => n.replace(/^-0$/, '0'));
 }
 
 /** True when every number in `original` appears in `rewritten` at least as many times. */

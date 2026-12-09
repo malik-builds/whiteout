@@ -22,7 +22,7 @@ Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in North
 ## Why it's different
 
 1. **Offline first, for real.** It's a PWA whose service worker precaches everything: the app, fonts, replay data and the on-device AI runtime. Turn on airplane mode and it still loads, plans, answers questions and ranks the responder board. Our automated offline test checks this.
-2. **The AI never decides what is safe.** Every number comes from a tested, deterministic tool. A small language model (Qwen2.5 0.5B via WebLLM, running on WebGPU on the device) is only allowed to *reword* answers the safety agent already approved. If the rewrite changes or invents a single number, it is thrown away.
+2. **The AI never decides what is safe.** Every number comes from a tested, deterministic tool. A small language model (Qwen2.5 0.5B via WebLLM, running on WebGPU on the device) has two narrow jobs. It routes free-form questions the keyword router can't place ("the radiators went quiet and it's getting chilly" goes to the heat agent), and it can offer simpler wording *under* the exact, approved answer, never instead of it. If that rewrite changes or invents a single number, or the safety agent rejects it, it's thrown away.
 3. **Silence counts as risk.** In past disasters the people in the most danger were often the ones nobody heard from. Whiteout moves quiet, vulnerable households to the top.
 4. **One SMS carries everything.** The Whiteout Packet fits a household's status in at most 160 GSM-7 characters with a checksum, and it travels by text, by QR code or on paper.
 
@@ -35,7 +35,7 @@ Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in North
                          |
  question --> Dispatcher --> Forecaster --> Planner --> Safety (Guardian, can veto) --> answer + visible trace
                                                              |
-                                              on-device model may reword (numbers verified)
+                     on-device model: routes odd questions; may offer simpler wording (numbers verified)
  packets  --> Relay (SMS/QR codec) --> Triage (hours to harm, silence) --> responder board
 ```
 
@@ -51,8 +51,9 @@ The injected clock makes the whole app deterministic. The replay, the unit tests
 
 ## Numbers
 
-- **79 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
+- **81 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
 - **83 of 83 Guardian safety evals** pass. They re-run live on the Safety screen.
+- **39-step click-through QA** (`npm run qa`): every button, feature and screen, plus phone layout and load speed (headline visible in about 1 second on a slow 4G connection).
 - **Works offline:** an automated Playwright check turns the network off, reloads, and asserts the plan, Ask Whiteout and the board all work.
 - **Accessibility:** an axe-core audit (WCAG 2 A/AA) shows zero violations on all four screens, in both the normal and the power-out theme. The timeline works from the keyboard, and the app respects reduced motion.
 - Wind chill matches the NWS chart, and frostbite bands come from the NWS wind chill chart.

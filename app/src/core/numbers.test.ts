@@ -21,3 +21,8 @@ test('a changed time is caught', () => {
 test('a made-up number is caught', () => {
   assert.ok(inventsNumbers(original, 'Your home hits 55°F in 6 h 36 min and 40°F by 2:30 AM. Keep it above 65°F.'));
 });
+
+test('"2:00 AM" and "2 AM" count as the same time, but 2:30 does not', () => {
+  assert.ok(numbersPreserved('Home by 2:00 AM.', 'Be home by 2 AM.'));
+  assert.ok(!numbersPreserved('Home by 2:30 AM.', 'Be home by 2 AM.'));
+});

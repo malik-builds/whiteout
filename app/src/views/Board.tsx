@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {useStore, usePackets} from '../state/store.tsx';
 import {rankHouseholds, silenceByBlock, NO_KNOWN_HARM_H, type Ranked} from '../core/triage.ts';
 import {clockTime, inHours} from '../core/format.ts';
@@ -13,6 +13,9 @@ export function Board() {
   const ranked = useMemo(() => rankHouseholds(packets, now, forecast), [packets, now, forecast]);
   const blocks = useMemo(() => silenceByBlock(packets, now), [packets, now]);
   const urgent = ranked.filter((r) => r.tier === 'now').length;
+  const [showAll, setShowAll] = useState(false);
+  const fromText = useMemo(() => new Set(state.received.map((p) => `${p.id}@${p.sentAt}`)), [state.received]);
+  const shown = showAll ? ranked : ranked.slice(0, 12);
 
   return (
     <main className="view board-view" id="main">
@@ -28,7 +31,7 @@ export function Board() {
         <section aria-label="Ranked households">
           {ranked.length === 0 && <p className="card">No packets yet. Move the clock forward or paste packets on the My Block tab.</p>}
           <ol className="rank-list">
-            {ranked.slice(0, 14).map((r, i) => (
+            {shown.map((r, i) => (
               <li key={`${r.packet.id}-${r.packet.sentAt}`} className={`rank tier-${r.tier}`}>
                 <span className="rank-n mono">{i + 1}</span>
                 <div className="rank-clock">
@@ -40,6 +43,7 @@ export function Board() {
                     {r.packet.name.replace('_', ' & ')}
                     {r.packet.age !== undefined && <span className="rank-age">, {r.packet.age}</span>}
                     <span className="rank-block mono">{r.packet.block}</span>
+                    {fromText.has(`${r.packet.id}@${r.packet.sentAt}`) && <span className="rank-new mono">by text</span>}
                   </p>
                   <ul className="rank-reasons">
                     {r.reasons.slice(0, 3).map((x) => <li key={x.factor + x.detail}>{x.detail}</li>)}
@@ -49,6 +53,11 @@ export function Board() {
               </li>
             ))}
           </ol>
+          {ranked.length > 12 && (
+            <button type="button" className="btn ghost show-all" onClick={() => setShowAll((v) => !v)}>
+              {showAll ? 'Show the top 12' : `Show all ${ranked.length} households`}
+            </button>
+          )}
         </section>
 
         <aside className="col-side">
