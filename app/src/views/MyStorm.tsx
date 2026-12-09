@@ -13,6 +13,8 @@ import {AskBox} from '../components/AskBox.tsx';
 import {ModeSwitch} from '../components/ModeSwitch.tsx';
 import {GridDown} from '../components/GridDown.tsx';
 import {AlertBanner} from '../components/AlertBanner.tsx';
+import {Snowfall} from '../components/Snowfall.tsx';
+import {PrintSheet} from '../components/PrintSheet.tsx';
 
 export function MyStorm() {
   const {state, dispatch} = useStore();
@@ -27,6 +29,7 @@ export function MyStorm() {
     <main className="view storm-view" id="main">
       <GridDown />
       <AlertBanner alerts={state.alerts} />
+      <Snowfall snowIn={now.snowIn} gustMph={now.gustMph} enabled={state.grid === 'up'} />
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <p className="eyebrow">
@@ -53,11 +56,12 @@ export function MyStorm() {
         </div>
         <aside className="col-side">
           <AskBox />
-          <FurnaceClock hours={storm.hours.slice(hourIndex)} insulation={household.insulation} />
+          <FurnaceClock hours={storm.hours.slice(hourIndex)} insulation={household.insulation} vulnerable={household.olderAdults || household.infants} />
           <AgentTrace plan={plan} nowTime={now.time} />
           <HouseholdCard />
         </aside>
       </div>
+      <PrintSheet plan={plan} place={storm.place} nowTime={now.time} />
     </main>
   );
 }
@@ -72,7 +76,7 @@ function makeHeadline(plan: ReturnType<typeof buildPlan>, nowTime: string, trave
       `Roads turn dangerous at ${clockTime(plan.travel.dangerFrom)} on ${dayLabel(plan.travel.dangerFrom)}.`,
       freeze ? `${freeze.title}.` : '',
     ].join(' ');
-    return {title: `Be home by ${clockTime(plan.travel.lastSafe)}.`, sub, countdown: `${inHours(h)} left to finish errands`, tone: h <= 2 ? 'danger' : 'act'};
+    return {title: `Be home by ${clockTime(plan.travel.lastSafe)}.`, sub, countdown: h <= 0 ? 'This is the last safe hour. Leave now or stay put.' : `${inHours(h)} left to finish errands`, tone: h <= 2 ? 'danger' : 'act'};
   }
   if (travel === 'avoid') {
     const worst = plan.hazards.find((z) => z.severity === 3);

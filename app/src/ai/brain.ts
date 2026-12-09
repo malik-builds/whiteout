@@ -65,8 +65,16 @@ async function hasF16(): Promise<boolean> {
 
 export type Rewrite = {text: string; used: 'model' | 'tools'; reason: string};
 
-/** Ask the model to make an approved answer warmer and simpler, then verify it. */
-export async function rewrite(question: string, approved: string): Promise<Rewrite> {
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Ask the model to make an approved answer warmer and simpler, then verify it. Calls run one at a time. */
+export function rewrite(question: string, approved: string): Promise<Rewrite> {
+  const run = queue.then(() => rewriteNow(question, approved));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+async function rewriteNow(question: string, approved: string): Promise<Rewrite> {
   if (!engine) return {text: approved, used: 'tools', reason: 'Model not loaded'};
   const reply = await engine.chat.completions.create({
     temperature: 0.2,

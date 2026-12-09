@@ -13,7 +13,7 @@
 //   needs meds + refrigerated medicine                 6 h
 //   other needs                                        NEED_BUDGET_H below
 //   asked for help                                     12 h
-//   silence (no packet for > silenceAlarmH) with any   2 x alarm - silence, floored at 0: a household
+//   silence (no packet for > silenceAlarmH) with any   2 x alarm - silence, floored at 1 h: a household
 //   vulnerability flag                                 quiet 4 h with a 3 h alarm must be checked within 2 h
 //
 // Anything without a clock gets NO_KNOWN_HARM_H. Only the newest packet per household id counts.

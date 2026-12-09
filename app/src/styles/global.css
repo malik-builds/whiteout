@@ -466,3 +466,27 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--cold); outl
   .hero-title { font-size: 2.6rem; }
   .tm { padding: 8px; }
 }
+
+/* ---------- snow ---------- */
+.storm-view { position: relative; }
+.snow { position: absolute; inset: 0 0 auto 0; height: 560px; width: 100%; pointer-events: none; z-index: 0;
+  mask-image: linear-gradient(#000 60%, transparent); }
+.storm-view > *:not(.snow) { position: relative; z-index: 1; }
+
+/* ---------- print sheet ---------- */
+.print-sheet { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  .storm-view > *:not(.print-sheet) { display: none !important; }
+  .print-sheet { display: block; color: #000; font-family: var(--font-sans); }
+  .print-sheet h1 { font-size: 26pt; letter-spacing: -0.02em; margin: 0; }
+  .print-sheet h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.08em; margin: 14pt 0 4pt; border-bottom: 1.5pt solid #000; }
+  .print-sheet p, .print-sheet li { font-size: 11pt; line-height: 1.4; margin: 2pt 0; }
+  .ps-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14pt; }
+  .print-sheet ol { padding-left: 0; list-style: none; }
+  .print-sheet li { margin: 6pt 0; break-inside: avoid; }
+  .ps-box { display: inline-block; width: 10pt; height: 10pt; border: 1.2pt solid #000; margin-right: 6pt; vertical-align: -1pt; }
+  .ps-never { margin-top: 14pt !important; padding: 8pt; border: 2pt solid #000; font-weight: 700; }
+}
+
+.fallback { margin: var(--space-4) 0 var(--space-5); padding-left: 1.2em; font-size: var(--text-l); display: grid; gap: 8px; }

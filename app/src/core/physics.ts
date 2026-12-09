@@ -72,6 +72,18 @@ export function furnaceOutForecast(startIndoorF: number, outdoorF: number[], ins
   return {curve, hoursTo55, hoursTo40};
 }
 
+/** Hours until the cooling curve first reaches `f` (interpolated), or null if it never does. */
+export function hoursToTemp(curve: CoolingPoint[], f: number): number | null {
+  if (curve.length === 0) return null;
+  if (curve[0].indoorF <= f) return 0;
+  for (let i = 1; i < curve.length; i++) {
+    const a = curve[i - 1];
+    const b = curve[i];
+    if (b.indoorF <= f) return round1(a.hour + (a.indoorF - f) / (a.indoorF - b.indoorF));
+  }
+  return null;
+}
+
 /** Wind chill for every forecast hour, plus the worst hour. */
 export function worstWindChill(hours: {tempF: number; windMph: number; time: string}[]) {
   let worst = {time: '', windChill: Infinity, tempF: 0, windMph: 0};

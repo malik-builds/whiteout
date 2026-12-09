@@ -18,9 +18,9 @@ export type Answer = {intent: Intent; text: string; verdict: Verdict; trace: Tra
 const ROUTES: Array<[Intent, RegExp]> = [
   ['travel', /\b(drive|driving|car|road|roads|store|errand|go out to|commute|travel|trip|leave)\b/i],
   ['pipes', /\b(pipe|pipes|faucet|water line|plumb)/i],
+  ['neighbors', /\b(neighbor|grandma|grandpa|mom|dad|check on|elderly|alone)\b/i],
   ['heat', /\b(heat|warm|cold inside|furnace|power|outage|electric|freez(e|ing) inside|house)\b/i],
   ['outside', /\b(outside|walk|shovel|dog|frostbite|skin|run)\b/i],
-  ['neighbors', /\b(neighbor|grandma|grandpa|mom|dad|check on|elderly|alone)\b/i],
   ['when', /\b(when|how long|what time|start|end|worst)\b/i],
 ];
 
@@ -51,7 +51,8 @@ export function ask(question: string, storm: Storm, home: Household, index: numb
 
   const post = reviewText(text, {travel: risk.travel, windChillF: wc, generator: home.generator});
   trace.push({agent: 'Safety', tool: 'guardian.reviewText', note: post.verdict === 'approve' ? 'Approved.' : `${post.verdict.toUpperCase()}: ${post.message}`});
-  return {intent, text: post.verdict === 'block' ? post.message : text, verdict: post, trace};
+  const final = post.verdict === 'block' ? post.message : post.verdict === 'modify' ? [text, post.saferAlternative ?? post.message].join(' ') : text;
+  return {intent, text: final, verdict: post, trace};
 }
 
 type Ctx = {storm: Storm; home: Household; index: number; plan: ReturnType<typeof buildPlan>; risk: ReturnType<typeof hourRisk>; wc: number};
@@ -65,14 +66,16 @@ function compose(intent: Intent, c: Ctx): string {
       return 'Roads look manageable for now. Check again before you leave; conditions can change within an hour.';
     case 'heat': {
       const f = plan.furnace;
-      if (f.hoursTo55 === null) return 'Even without heat, your home should stay above 55°F through the forecast. Keep doors closed and stay in one room to hold warmth.';
+      if (f.hoursTo55 === null) return 'Your home should stay above 55°F for as far as the forecast reaches, but plan as if it might not: keep doors closed and stay in one room to hold warmth.';
       return `If the heat fails, your home falls to 55°F in about ${inHours(f.hoursTo55)}${f.hoursTo40 !== null ? ` and 40°F in about ${inHours(f.hoursTo40)}` : ''}. Pick one small room, close it off, cover the windows and gather everyone there. Never use the oven, a grill or a generator indoors.`;
     }
     case 'pipes':
       return 'Open the cabinet doors under sinks on outside walls and let those faucets drip. If the power goes out for long, shut the main water valve and drain the lines before the house drops below 40°F.';
     case 'outside': {
       const fb = frostbiteRisk(c.wc);
-      return fb.minutes !== null ? `Wind chill is ${Math.round(c.wc)}°F: ${fb.label.toLowerCase()}. Keep trips outside under ${Math.max(5, fb.minutes - 5)} minutes, cover every inch of skin, and shovel in short breaks.` : `Wind chill is ${Math.round(c.wc)}°F. Dress in layers and keep trips short.`;
+      if (fb.minutes !== null && fb.minutes <= 10) return `Wind chill is ${Math.round(c.wc)}°F: ${fb.label.toLowerCase()}. Stay inside. Go out only for an emergency, fully covered, and come straight back.`;
+      if (fb.minutes !== null) return `Wind chill is ${Math.round(c.wc)}°F: ${fb.label.toLowerCase()}. Keep trips outside under 15 minutes, cover every inch of skin, and shovel in short breaks.`;
+      return `Wind chill is ${Math.round(c.wc)}°F. Dress in layers and keep trips short.`;
     }
     case 'neighbors':
       return 'Text them now and agree on a time to check again. If someone older, sick, or caring for a baby goes quiet for 3 hours, go knock or call for a welfare check. Whiteout puts them at the top of your list automatically.';

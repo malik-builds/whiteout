@@ -4,7 +4,7 @@ import {encodePacket, decodePacket, packetToSmsLink, checksum, NEEDS, SMS_LIMIT,
 
 const ROSA: PacketData = {
   v: 1,
-  id: 'k3f9',
+  id: 'K3F9',
   block: 'HH-12',
   name: 'Rosa',
   age: 78,
@@ -45,7 +45,7 @@ function randomPacket(rand: () => number): PacketData {
   const note = maybe(chars('abcdefghij ABC.,!?0123456789', int(1, 120)).replace(/\s+/g, ' ').trim());
   return {
     v: 1,
-    id: chars('0123456789abcdefghijklmnopqrstuvwxyz', 4),
+    id: chars('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', 4),
     block: chars('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 1) + chars('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-', int(0, 5)), // '-' alone means unknown
     name: chars('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', int(1, 12)),
     people: int(1, 99),
@@ -137,7 +137,7 @@ test('decodes from inside a longer message, lowercase, extra whitespace and line
   const wrapped = `Hi it's Rosa's daughter. Pasting her status:\n\n  ${text.toLowerCase().replace(/ /g, '   ').replace('p:off', 'p:off\n')}  \nthanks!! call me`;
   const back = decodeOk(wrapped);
   assert.equal(back.block, 'HH-12');
-  assert.equal(back.id, 'k3f9');
+  assert.equal(back.id, 'K3F9');
   assert.equal(back.name, 'rosa');
   assert.equal(back.note, 'needs ride to dialysis');
   assert.equal(back.deviceRunwayH, 1.5);

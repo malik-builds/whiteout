@@ -109,6 +109,8 @@ function reducer(state: State, action: Action): State {
       return {...state, hourIndex: next};
     }
     case 'play':
+      // pressing play at the last hour starts the replay over
+      if (action.playing && state.hourIndex >= state.storm.hours.length - 1) return {...state, playing: true, hourIndex: 0};
       return {...state, playing: action.playing};
     case 'household':
       return {...state, household: action.household};
@@ -119,9 +121,9 @@ function reducer(state: State, action: Action): State {
     case 'toggleDone':
       return {...state, done: state.done.includes(action.id) ? state.done.filter((d) => d !== action.id) : [...state.done, action.id]};
     case 'replay':
-      return {...state, mode: 'replay', storm: REPLAY, hourIndex: REPLAY_START, playing: false, alerts: [], done: [], checkins: {}};
+      return {...state, mode: 'replay', storm: REPLAY, hourIndex: REPLAY_START, playing: false, alerts: [], checkins: {}};
     case 'live':
-      return {...state, mode: 'live', storm: action.storm, alerts: action.alerts, liveFetchedAt: action.fetchedAt, liveError: null, hourIndex: 0, playing: false, done: []};
+      return {...state, mode: 'live', storm: action.storm, alerts: action.alerts, liveFetchedAt: action.fetchedAt, liveError: null, hourIndex: currentHourIndex(action.storm), playing: false};
     case 'liveError':
       return {...state, liveError: action.error};
     case 'receive': {
@@ -132,6 +134,15 @@ function reducer(state: State, action: Action): State {
     case 'checkin':
       return {...state, checkins: {...state.checkins, [action.id]: action.at}};
   }
+}
+
+/** First forecast hour at or after the device's local clock, so a cached forecast is never shown as "now" when it is hours old. */
+function currentHourIndex(storm: Storm): number {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, '0');
+  const nowIso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
+  const i = storm.hours.findIndex((h) => h.time >= nowIso);
+  return i < 0 ? storm.hours.length - 1 : i;
 }
 
 function clampIndex(i: number, storm: Storm): number {

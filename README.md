@@ -1,0 +1,86 @@
+# Whiteout
+
+**The winter storm agent that keeps working when the grid doesn't.**
+
+Storms knock out power and internet exactly when people need help most. Whiteout plans for the storm before it hits. After the power fails it keeps running on the phone, and it connects households, neighbors and first responders over plain text messages.
+
+Live demo: _(GitHub Pages link goes here)_ · Demo video: _(YouTube link goes here)_
+
+---
+
+## What it does
+
+Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in Northeast Ohio, where it went from 39°F to 5°F in six hours), or it runs on the live forecast for your location.
+
+| Role | Screen | What they get |
+|---|---|---|
+| Household | **My Storm** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, and a printable fridge plan |
+| Neighbor / block captain | **My Block** | Check-in rounds where silence counts as a warning, prefilled `sms:` check-ins, and a one-text status packet with a QR code |
+| First responder | **Responders** | Households ranked by *hours until someone gets hurt*, with the reasons for each rank, plus a silence map of the blocks nobody has heard from |
+| Anyone | **Safety** | The safety agent's report card: 83 real storm questions re-tested live in the browser |
+
+## Why it's different
+
+1. **Offline first, for real.** It's a PWA whose service worker precaches everything: the app, fonts, replay data and the on-device AI runtime. Turn on airplane mode and it still loads, plans, answers questions and ranks the responder board. Our automated offline test checks this.
+2. **The AI never decides what is safe.** Every number comes from a tested, deterministic tool. A small language model (Qwen2.5 0.5B via WebLLM, running on WebGPU on the device) is only allowed to *reword* answers the safety agent already approved. If the rewrite changes or invents a single number, it is thrown away.
+3. **Silence counts as risk.** In past disasters the people in the most danger were often the ones nobody heard from. Whiteout moves quiet, vulnerable households to the top.
+4. **One SMS carries everything.** The Whiteout Packet fits a household's status in at most 160 GSM-7 characters with a checksum, and it travels by text, by QR code or on paper.
+
+## Architecture
+
+```
+            Clock + data (injected)
+   replay: real archived hourly data, Dec 22-26 2022
+   live:   Open-Meteo forecast + NWS alerts (cached for offline)
+                         |
+ question --> Dispatcher --> Forecaster --> Planner --> Safety (Guardian, can veto) --> answer + visible trace
+                                                             |
+                                              on-device model may reword (numbers verified)
+ packets  --> Relay (SMS/QR codec) --> Triage (hours to harm, silence) --> responder board
+```
+
+| Agent | Tools (pure TypeScript, unit tested) | Decides |
+|---|---|---|
+| Forecaster | `findHazards`, `lastSafeTravel`, `hourRisk`, `windChillF`, `frostbiteRisk` | Flash freezes, whiteout and frostbite windows, the last safe hour to drive |
+| Planner | `buildPlan`, `furnaceOutForecast` (Newton's law of cooling against the real hourly forecast) | A personal plan in deadline order |
+| Safety (Guardian) | `reviewText`: hard rules sourced from CDC, NWS, Ready.gov and CPSC | Approve, modify or block every question and answer |
+| Relay | `encodePacket`, `decodePacket`, `packetToSmsLink` | The 160-character status protocol |
+| Triage | `rankHouseholds`, `silenceByBlock` | Who to reach first, and why |
+
+The injected clock makes the whole app deterministic. The replay, the unit tests and the safety evals all run through the same code path.
+
+## Numbers
+
+- **76 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
+- **83 of 83 Guardian safety evals** pass. They re-run live on the Safety screen.
+- **Works offline:** an automated Playwright check turns the network off, reloads, and asserts the plan, Ask Whiteout and the board all work.
+- Wind chill matches the NWS chart, and frostbite bands come from the NWS wind chill chart.
+
+## Run it
+
+```bash
+cd app
+npm install
+npm run dev      # http://localhost:5173
+npm test         # unit tests
+npm run build    # production build with service worker in app/dist
+```
+
+Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `storm`, `block`, `board`, `safety`).
+
+## Data and sources
+
+- Replay weather: Open-Meteo historical archive (ERA5 reanalysis), Highland Heights, OH, Dec 22-26, 2022.
+- Live forecast: Open-Meteo. Live alerts: National Weather Service `api.weather.gov`.
+- Safety rules: CDC carbon monoxide and frostbite guidance, NWS wind chill chart, Ready.gov winter weather, CPSC generator safety.
+- The neighbors and households in the replay are fictional.
+
+The furnace-out clock is an estimate (an insulation-class time constant), and the app labels it as one. Whiteout is a planning aid, not a replacement for 911.
+
+## What we built during the hackathon
+
+Everything in this repository was written during the event: the storm engine, plan, triage, packet protocol, Guardian, the UI, the offline PWA and the on-device AI integration. Libraries used: React, Vite, vite-plugin-pwa, WebLLM, qrcode-generator, IBM Plex fonts. AI coding assistance (Claude Code) was used and is disclosed here.
+
+## License
+
+MIT

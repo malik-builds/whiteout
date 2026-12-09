@@ -1,4 +1,4 @@
-import {useState, type FormEvent} from 'react';
+import {useRef, useState, type FormEvent} from 'react';
 import {useStore} from '../state/store.tsx';
 import {ask, type Answer} from '../core/assistant.ts';
 import {useBrain, loadBrain, rewrite, MODEL_LABEL, type Rewrite} from '../ai/brain.ts';
@@ -12,15 +12,19 @@ export function AskBox() {
   const [answer, setAnswer] = useState<(Answer & {q: string}) | null>(null);
   const [worded, setWorded] = useState<Rewrite | null>(null);
   const brain = useBrain();
+  const latest = useRef(0);
 
   const run = (question: string) => {
     if (!question.trim()) return;
     const a = ask(question, state.storm, state.household, state.hourIndex);
     setAnswer({...a, q: question});
     setWorded(null);
+    const id = ++latest.current;
     // Only an approved answer may be reworded; blocks and changes stay word for word.
     if (brain.status === 'ready' && a.verdict.verdict === 'approve') {
-      rewrite(question, a.text).then(setWorded).catch(() => setWorded(null));
+      rewrite(question, a.text)
+        .then((r) => { if (id === latest.current) setWorded(r); })
+        .catch(() => { if (id === latest.current) setWorded(null); });
     }
   };
   const submit = (e: FormEvent) => {

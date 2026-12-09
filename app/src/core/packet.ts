@@ -207,7 +207,7 @@ function fieldsToData(g: Record<string, string | undefined>): DecodeResult {
   if (people < 1) return {ok: false, error: 'People must be at least 1.'};
   const data: PacketData = {
     v: 1,
-    id: (g.id ?? '').toLowerCase(),
+    id: (g.id ?? '').toUpperCase(),
     block: g.block === '-' ? '' : (g.block ?? '').toUpperCase(),
     name: g.name === '-' ? '' : (g.name ?? '').replace(/_/g, ' '),
     people,
@@ -217,7 +217,7 @@ function fieldsToData(g: Record<string, string | undefined>): DecodeResult {
     needs,
     status: (g.status ?? '').toLowerCase() as Status,
     sentAt,
-    ...(g.age !== undefined && {age: Number(g.age)}),
+    ...(g.age !== undefined && {age: Math.min(119, Number(g.age))}),
     ...(g.indoor !== undefined && {indoorF: Number(g.indoor)}),
     ...(g.runway !== undefined && {deviceRunwayH: Number(g.runway)}),
     ...(g.note !== undefined && g.note.trim() !== '' && {note: g.note.trim()}),

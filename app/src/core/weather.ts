@@ -52,15 +52,16 @@ export async function fetchForecast(lat: number, lon: number, place: string, sig
   const body = await res.json();
   const h = body?.hourly;
   if (!h || !Array.isArray(h.time)) throw new Error('Forecast came back empty');
-  const hours: Hour[] = h.time.map((time: string, i: number) => ({
+  const hours = fillGaps(h.time.map((time: string, i: number) => ({
     time,
-    tempF: num(h.temperature_2m[i]),
-    feelsF: num(h.apparent_temperature[i]),
-    windMph: num(h.wind_speed_10m[i]),
-    gustMph: num(h.wind_gusts_10m[i]),
-    snowIn: num(h.snowfall[i]),
-    code: num(h.weather_code[i]),
-  }));
+    tempF: maybe(h.temperature_2m?.[i]),
+    feelsF: maybe(h.apparent_temperature?.[i]),
+    windMph: maybe(h.wind_speed_10m?.[i]),
+    gustMph: maybe(h.wind_gusts_10m?.[i]),
+    snowIn: maybe(h.snowfall?.[i]),
+    code: maybe(h.weather_code?.[i]),
+  })));
+  if (hours.length === 0) throw new Error('Forecast came back empty');
   return {id: 'live', name: 'Next 72 hours', place, lat, lon, source: 'Open-Meteo forecast', hours};
 }
 
@@ -88,8 +89,35 @@ export async function fetchAlerts(lat: number, lon: number, signal?: AbortSignal
   });
 }
 
-function num(v: unknown): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+type RawHour = {[K in keyof Hour]: K extends 'time' ? string : number | null};
+
+function maybe(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Missing values are carried forward from the previous hour (never turned into 0°F,
+ * which would invent a deep freeze). Hours before the first real temperature are dropped.
+ */
+export function fillGaps(raw: RawHour[]): Hour[] {
+  const out: Hour[] = [];
+  let prev: Hour | null = null;
+  for (const r of raw) {
+    if (r.tempF === null && prev === null) continue;
+    const pick = (k: Exclude<keyof Hour, 'time'>, fallback: number): number => r[k] ?? prev?.[k] ?? fallback;
+    const tempF = pick('tempF', 0);
+    const hour: Hour = {time: r.time, tempF, feelsF: pick('feelsF', tempF), windMph: pick('windMph', 0), gustMph: pick('gustMph', 0), snowIn: r.snowIn ?? 0, code: pick('code', 0)};
+    out.push(hour);
+    prev = hour;
+  }
+  return out;
+}
+
+/** True when a value parsed from storage looks like a usable Storm. */
+export function isStorm(v: unknown): v is Storm {
+  const s = v as Partial<Storm> | null;
+  return Boolean(s && typeof s.place === 'string' && Array.isArray(s.hours) && s.hours.length > 0 &&
+    s.hours.every((h) => typeof h?.time === 'string' && Number.isFinite(h?.tempF)));
 }
 function str(v: unknown): string {
   return typeof v === 'string' ? v : '';

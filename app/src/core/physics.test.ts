@@ -59,3 +59,12 @@ test('distance Cleveland to Highland Heights is about 10 miles', () => {
   const d = distanceMiles({lat: 41.4993, lon: -81.6944}, {lat: 41.563, lon: -81.47});
   assert.ok(d > 11 && d < 13, `got ${d}`);
 });
+
+test('hoursToTemp interpolates on the cooling curve', async () => {
+  const {hoursToTemp, furnaceOutForecast} = await import('./physics.ts');
+  const r = furnaceOutForecast(68, Array(48).fill(10), 'average');
+  const h55 = hoursToTemp(r.curve, 55)!;
+  assert.ok(Math.abs(h55 - r.hoursTo55!) < 0.3, `${h55} vs ${r.hoursTo55}`);
+  assert.equal(hoursToTemp(r.curve, 90), 0);
+  assert.equal(hoursToTemp(r.curve, -50), null);
+});

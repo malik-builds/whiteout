@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useStore} from '../state/store.tsx';
-import {fetchAlerts, fetchForecast, type Storm, type Alert} from '../core/weather.ts';
+import {fetchAlerts, fetchForecast, isStorm, type Storm, type Alert} from '../core/weather.ts';
 
 const CLEVELAND = {lat: 41.4993, lon: -81.6944, place: 'Cleveland, OH'};
 const CACHE_KEY = 'whiteout.live.v1';
@@ -59,7 +59,10 @@ function locate(): Promise<{lat: number; lon: number; place: string}> {
 function readCache(): Cached | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY);
-    return raw ? (JSON.parse(raw) as Cached) : null;
+    if (!raw) return null;
+    const c = JSON.parse(raw) as Partial<Cached>;
+    if (!isStorm(c.storm) || typeof c.fetchedAt !== 'string') return null;
+    return {storm: c.storm, alerts: Array.isArray(c.alerts) ? c.alerts : [], fetchedAt: c.fetchedAt};
   } catch {
     return null;
   }

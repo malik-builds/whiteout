@@ -4,6 +4,7 @@ import {MyStorm} from './views/MyStorm.tsx';
 import {MyBlock} from './views/MyBlock.tsx';
 import {Board} from './views/Board.tsx';
 import {Safety} from './views/Safety.tsx';
+import {ErrorBoundary} from './components/ErrorBoundary.tsx';
 
 function Views() {
   const {state} = useStore();
@@ -24,7 +25,9 @@ export function App() {
     <StoreProvider>
       <a className="skip" href="#main">Skip to content</a>
       <TopBar />
-      <Views />
+      <ErrorBoundary>
+        <Views />
+      </ErrorBoundary>
     </StoreProvider>
   );
 }
