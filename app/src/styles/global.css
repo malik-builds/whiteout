@@ -73,7 +73,7 @@ button, input, select { font: inherit; color: inherit; }
 .rung:first-child { border-radius: 999px 0 0 999px; }
 .rung:last-child { border-radius: 0 999px 999px 0; }
 .rung.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.rung.is-lost { text-decoration: line-through; opacity: 0.45; }
+.rung.is-lost { text-decoration: line-through; opacity: 0.75; }
 .grid-btn {
   white-space: nowrap;
   font-weight: 600; font-size: var(--text-s);
@@ -156,7 +156,8 @@ button, input, select { font: inherit; color: inherit; }
 .travel-caution dd { color: var(--warn); }
 .travel-avoid dd { color: var(--hazard); }
 .now-meter { grid-column: 1 / -1; height: 5px; background: var(--surface-2); }
-.now-meter span {
+.now-meter-bar { margin: 0; height: 100%; }
+.now-meter span[aria-hidden] {
   display: block; height: 100%; transform-origin: left;
   background: linear-gradient(90deg, var(--ok), var(--warn) 45%, var(--hazard));
   transition: transform var(--duration) var(--ease-out);

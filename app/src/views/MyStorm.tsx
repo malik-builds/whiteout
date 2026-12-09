@@ -125,8 +125,12 @@ function NowPanel({tempF, windMph, gustMph, snowIn, travel, score}: NowProps) {
         <dt>Skin</dt>
         <dd>{fb.label}</dd>
       </div>
-      <div className="now-meter" aria-label={`Danger ${score} of 100`}>
-        <span style={{transform: `scaleX(${score / 100})`}} />
+      <div className="now-meter">
+        <dt className="sr-only">Danger score</dt>
+        <dd className="now-meter-bar">
+          <span className="sr-only">{score} of 100</span>
+          <span aria-hidden="true" style={{transform: `scaleX(${score / 100})`}} />
+        </dd>
       </div>
     </dl>
   );

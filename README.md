@@ -51,9 +51,10 @@ The injected clock makes the whole app deterministic. The replay, the unit tests
 
 ## Numbers
 
-- **76 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
+- **79 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
 - **83 of 83 Guardian safety evals** pass. They re-run live on the Safety screen.
 - **Works offline:** an automated Playwright check turns the network off, reloads, and asserts the plan, Ask Whiteout and the board all work.
+- **Accessibility:** an axe-core audit (WCAG 2 A/AA) shows zero violations on all four screens, in both the normal and the power-out theme. The timeline works from the keyboard, and the app respects reduced motion.
 - Wind chill matches the NWS chart, and frostbite bands come from the NWS wind chill chart.
 
 ## Run it

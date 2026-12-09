@@ -37,7 +37,7 @@ export function Safety() {
               ))}
             </div>
           </header>
-          <ul className="evals">
+          <ul className="evals" tabIndex={0} aria-label="Safety eval results">
             {shown.map((r) => (
               <li key={r.prompt + JSON.stringify(r.context ?? {})} className={r.got === r.expect ? 'ev-pass' : 'ev-fail'}>
                 <span className={`ev-v ev-${r.got} mono`}>{r.got}</span>
