@@ -5,7 +5,7 @@ One project, three hackathons. Copy each section straight into Devpost.
 | | Hackstead: Winterfest | Arbiter Hacks (General Track) | GenHacks (AI / Agentic track) |
 |---|---|---|---|
 | Due | Dec 20, 5:00 PM ET | Dec 21, 12:00 AM ET (Saturday night) | Dec 26, 5:00 PM ET |
-| Video | https://youtu.be/eNxGiv_V9tw (3:55) | https://youtu.be/nqdy67Z8Emc (2:46) | https://youtu.be/nqdy67Z8Emc (2:46) |
+| Video | https://youtu.be/mgM01VC54og (3:00) | https://youtu.be/nqdy67Z8Emc (2:46) | https://youtu.be/nqdy67Z8Emc (2:46) |
 | Needs | Repo + live link + video + what I made vs tools | Public repo + video + description | Repo + video + track |
 
 Hackstead's official rules allow teams of 1 to 4, so a solo entry is fine.
