@@ -498,3 +498,11 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--cold); outl
 .ask-plain { margin-top: 8px; font-size: var(--text-s); }
 .ask-plain summary { cursor: pointer; font-size: 0.7rem; color: var(--agent-planner); }
 .ask-plain p { margin-top: 6px; }
+
+/* camera scanner */
+.scanner { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgb(0 0 0 / 0.82); padding: 16px; animation: rise var(--duration) var(--ease-out); }
+.scanner-box { position: relative; width: min(420px, 100%); display: grid; gap: 12px; justify-items: center; }
+.scanner-video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-l); background: #111; }
+.scanner-frame { position: absolute; top: 12%; left: 12%; width: 76%; aspect-ratio: 1; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.25); pointer-events: none; }
+.scanner-status { color: #fff; font-size: var(--text-s); text-align: center; }
+.rx-row { flex-wrap: wrap; }

@@ -1,10 +1,11 @@
-import {useMemo, useState} from 'react';
+import {useCallback, useMemo, useState} from 'react';
 import {useStore, usePackets} from '../state/store.tsx';
 import {NEIGHBORS} from '../data/demoBlock.ts';
 import {encodePacket, decodePacket, packetToSmsLink, SMS_LIMIT, type PacketData, type Need} from '../core/packet.ts';
 import {clockTime, hoursBetween, inHours} from '../core/format.ts';
 import {rankHouseholds} from '../core/triage.ts';
 import {QrCode} from '../components/QrCode.tsx';
+import {QrScanner} from '../components/QrScanner.tsx';
 
 const SILENCE_ALARM_H = 3;
 
@@ -168,8 +169,11 @@ function Receive() {
   const {dispatch} = useStore();
   const [text, setText] = useState('');
   const [result, setResult] = useState<string | null>(null);
-  const add = () => {
-    const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const [scanning, setScanning] = useState(false);
+
+  const addText = useCallback((raw: string) => {
+    // Cap the input: a real packet is 160 characters, so 50 lines is already generous.
+    const lines = raw.slice(0, 20_000).split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 50);
     const ok: PacketData[] = [];
     const bad: string[] = [];
     for (const l of lines) {
@@ -178,20 +182,28 @@ function Receive() {
       else bad.push(r.error);
     }
     dispatch({type: 'receive', packets: ok});
-    setResult(`${ok.length} added${bad.length ? `, ${bad.length} rejected (${bad[0]})` : ''}.`);
-    if (bad.length === 0) setText('');
-  };
+    setResult(`${ok.length} added${ok.length === 1 ? ` (${ok[0].name.replace(/_/g, ' ')}, ${ok[0].status})` : ''}${bad.length ? `, ${bad.length} rejected (${bad[0]})` : ''}.`);
+    return bad.length === 0;
+  }, [dispatch]);
+
+  const onScan = useCallback((scanned: string) => {
+    setScanning(false);
+    addText(scanned);
+  }, [addText]);
+
   return (
     <section className="card" aria-labelledby="rx-title">
       <header className="card-head">
-        <p className="eyebrow">Got a packet by text?</p>
-        <h3 id="rx-title">Paste it here</h3>
+        <p className="eyebrow">Got a packet by text or QR?</p>
+        <h3 id="rx-title">Add it to the board</h3>
       </header>
       <textarea className="rx" rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="WO1 HH-12 Rosa 78 p1 FL:OM ..." aria-label="Paste one or more packets, one per line" />
       <div className="rx-row">
-        <button type="button" className="btn small" onClick={add} disabled={!text.trim()}>Add to the board</button>
+        <button type="button" className="btn small" onClick={() => { if (addText(text)) setText(''); }} disabled={!text.trim()}>Add pasted text</button>
+        <button type="button" className="btn small ghost" onClick={() => setScanning(true)}>Scan their QR</button>
         {result && <p className="fine" role="status">{result}</p>}
       </div>
+      {scanning && <QrScanner onText={onScan} onClose={() => setScanning(false)} />}
     </section>
   );
 }

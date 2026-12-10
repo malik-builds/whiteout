@@ -3,7 +3,15 @@
 import {chromium} from 'playwright';
 
 const BASE = process.env.WHITEOUT_URL ?? 'http://localhost:5391/';
-const browser = await chromium.launch(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {});
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+// A fake camera that shows a real packet QR code, so the scanner can be tested headlessly.
+const fakeCam = join(mkdtempSync(join(tmpdir(), 'whiteout-qa-')), 'qr.y4m');
+const launchArgs = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'];
+const browser = await chromium.launch({...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {}), args: launchArgs});
 const results = [];
 const problems = [];
 
@@ -230,12 +238,12 @@ let packetText = '';
   });
   await check('block: pasted packet is accepted, garbage rejected', async () => {
     await page.fill('.rx', `hey here is my status ${packetText} thanks`);
-    await page.click('text=Add to the board');
+    await page.click('text=Add pasted text');
     const ok = await page.textContent('[role=status]');
     await page.fill('.rx', 'WO1 this is not a packet *ZZ');
-    await page.click('text=Add to the board');
+    await page.click('text=Add pasted text');
     const bad = await page.textContent('.rx-row [role=status]');
-    expect(/1 added/.test(ok) && /rejected/.test(bad), `${ok} / ${bad}`);
+    expect(/1 added/.test(ok ?? "") && /rejected/.test(bad), `${ok} / ${bad}`);
     return `${ok} / ${bad}`;
   });
   await check('board: pasted packet shows on the responder board', async () => {
@@ -247,6 +255,41 @@ let packetText = '';
     return `${names.length} ranked, Malik marked "by text"`;
   });
   await ctx.close();
+}
+
+
+// ---------- Camera QR scan (fake camera showing a real packet) ----------
+{
+  const {ctx, page} = await newPage();
+  await go(page, '?t=2022-12-23T12:00&view=block');
+  const png = fakeCam.replace('.y4m', '.png');
+  await page.fill('.pk-form input >> nth=0', 'Scanned');
+  await page.locator('.qr').screenshot({path: png});
+  await ctx.close();
+  let made = false;
+  try {
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', png, '-vf', 'scale=480:480,pad=640:480:80:0:white,format=yuv420p', '-t', '1', '-r', '5', fakeCam]);
+    made = existsSync(fakeCam);
+  } catch { made = false; }
+  if (made) {
+    const camBrowser = await chromium.launch({...(process.env.CHROME_PATH ? {executablePath: process.env.CHROME_PATH} : {}), args: [...launchArgs, `--use-file-for-fake-video-capture=${fakeCam}`]});
+    const c2 = await camBrowser.newContext({viewport: {width: 1440, height: 900}, permissions: ['camera']});
+    const p2 = await c2.newPage();
+    p2.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+    await check('block: scanning a neighbor QR with the camera adds their packet', async () => {
+      await p2.goto(BASE + '?t=2022-12-23T12:00&view=block');
+      await p2.waitForSelector('main h1');
+      await p2.click('text=Scan their QR');
+      await p2.waitForSelector('.rx-row [role=status]', {timeout: 15000});
+      const msg = await p2.textContent('.rx-row [role=status]');
+      expect(/1 added \(Scanned/.test(msg), msg);
+      expect((await p2.locator('.scanner').count()) === 0, 'scanner did not close');
+      return msg;
+    });
+    await camBrowser.close();
+  } else {
+    results.push({name: 'block: camera QR scan', ok: true, detail: 'skipped (ffmpeg not installed)'});
+  }
 }
 
 // ---------- Responders + Safety ----------
