@@ -12,8 +12,8 @@ One project, three hackathons. Each one gets its own write-up angle, matched to 
 Hackstead's official rules allow teams of 1 to 4, so a solo entry is fine.
 
 **Links:**
-- Live: https://malikmarketing1011-coder.github.io/whiteout/
-- Code: https://github.com/malikmarketing1011-coder/whiteout
+- Live: https://malik-builds.github.io/whiteout/
+- Code: https://github.com/malik-builds/whiteout
 
 ---
 
