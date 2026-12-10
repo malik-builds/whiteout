@@ -5,11 +5,11 @@ One project, three hackathons. Each one gets its own write-up angle, matched to 
 | | Hackstead: Winterfest | Arbiter Hacks (General Track) | GenHacks (AI / Agentic track) |
 |---|---|---|---|
 | Due | Dec 20, 5:00 PM ET | Dec 21, 12:00 AM ET (Saturday night) | Dec 26, 5:00 PM ET |
-| Video | 3 to 5 min | 2 to 3 min | up to 3 min |
+| Video | 3 to 5 min (extended cut, 3:55) | 2 to 3 min (main cut, 2:46) | up to 3 min (main cut, 2:46) |
 | Needs | Repo + live link + video + "what I wrote vs tools" | Public repo + video + description | Repo + video + track + all members |
 | Lead with | The three roles and the human story | Technical depth, tests, offline proof | Multi-agent handoffs and Safety veto |
 
-Open item: Hackstead's page says "Team required" but also invites solo entries. Confirm with the organizers, or add your 18-year-old teammate.
+Hackstead's official rules allow teams of 1 to 4, so a solo entry is fine.
 
 ---
 
@@ -93,21 +93,15 @@ A pilot with a Cleveland-area block club and community emergency response team, 
 
 ---
 
-## Demo video script (2:30 core; add the architecture section for Hackstead's 3 to 5 minutes)
+## Videos (final)
 
-| Time | On screen | Voiceover |
+| File | Length | Submit to |
 |---|---|---|
-| 0:00 | Black. White text: "Dec 23, 2022. Northeast Ohio. 39°F at 2 AM. 5°F by 8 AM." | "In 2022, the storm itself wasn't the most dangerous part. The flash freeze was, and the hours after the power went out." |
-| 0:12 | App opens. REPLAY badge on Thu Dec 22, 6:00 PM. "Be home by 2:00 AM." | "This is Whiteout, running on the real weather data from that night." |
-| 0:25 | Press play. Timeline scrubs, the temperature line collapses, snow thickens. | "It finds the flash freeze, the whiteout hours and the last safe hour to drive." |
-| 0:40 | Ask "Can I drive to the store?" The trace shows four agents. | "Four agents hand off, and every number comes from a tested tool." |
-| 0:55 | Ask "Can I run the oven for heat?" The Safety agent blocks it, citing the CDC. | "And a safety agent can say no." |
-| 1:05 | Click "Cut the power." The screen goes black, the ladder drops to On-device, the network panel shows 0 requests. | "When the power and internet go out, Whiteout keeps working on the phone." |
-| 1:20 | Furnace-out clock. | "If your heat fails, it tells you when your pipes freeze and when the house gets dangerous for people." |
-| 1:35 | My Block: Rosa, 78, oxygen battery almost empty. Mr. Okafor silent for 15 hours, pulsing. | "Silence counts as a warning. The neighbors nobody has heard from move to the top." |
-| 1:50 | Whiteout Packet text plus QR code. | "A household's whole status fits in one text message, and it moves by SMS, QR code or paper." |
-| 2:00 | Responders board: "Overdue", Rosa "12 min", silence map with dark blocks. | "Responders see who to reach first, ranked by hours until someone gets hurt." |
-| 2:15 | Safety page: 167/167. Tests: 76 pass. | "Eighty-three of eighty-three safety checks. Seventy-six tests. Built to work when nothing else does." |
-| 2:25 | Logo. "Whiteout." | "Whiteout. When the grid goes down, it doesn't." |
+| `whiteout-video/out/whiteout-main.mp4` | 2:46 | Arbiter Hacks (2-3 min), GenHacks (3 min max) |
+| `whiteout-video/out/whiteout-extended.mp4` | 3:55 | Hackstead: Winterfest (3-5 min) |
 
-Hackstead add-on (1:00 to 2:00): walk the architecture diagram, the packet format, the number guard, and the offline test.
+Upload both to YouTube as Unlisted, then paste the links into Devpost and the README.
+
+## Gallery images
+
+The `screens/` folder has 1440x900 screenshots of the final app for the Devpost image gallery, in this order: plan, real NWS bulletin, stuck in car, power-out mode, neighbors, responder board, safety report card.
