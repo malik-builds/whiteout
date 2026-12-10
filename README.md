@@ -17,7 +17,7 @@ Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in North
 | Household | **My Storm** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, a printable fridge plan, and a **stuck-in-my-car** mode (life-safety steps, a 10-minutes-per-hour engine timer, and a one-tap help text with your location) |
 | Neighbor / block captain | **My Block** | Check-in rounds where silence counts as a warning, prefilled `sms:` check-ins, and a one-text status packet with a QR code that another phone can **scan with its camera, offline** |
 | First responder | **Responders** | Households ranked by *hours until someone gets hurt*, with the reasons for each rank, plus a silence map of the blocks nobody has heard from |
-| Anyone | **Safety** | The safety agent's report card: 83 real storm questions re-tested live in the browser |
+| Anyone | **Safety** | The safety agent's report card: 167 real storm questions re-tested live in the browser |
 
 ## Why it's different
 
