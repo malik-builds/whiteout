@@ -81,9 +81,9 @@ Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `storm`, `block`,
 
 The furnace-out clock is an estimate (an insulation-class time constant), and the app labels it as one. Whiteout is a planning aid, not a replacement for 911.
 
-## What we built during the hackathon
+## Who built it
 
-Everything in this repository was written during the event: the storm engine, plan, triage, packet protocol, Guardian, the UI, the offline PWA and the on-device AI integration. Libraries used: React, Vite, vite-plugin-pwa, WebLLM, qrcode-generator, IBM Plex fonts. AI coding assistance (Claude Code) was used and is disclosed here.
+Built solo by Malik Carey, a 17-year-old founder from Northeast Ohio, during the hackathon. I designed the product, the three roles, the safety rules and the testing bar, and I used Claude Code as my AI pair programmer to write much of the code under my direction. An independent adversarial tester found 20 safety misses and 12 bugs, which were all fixed before shipping. Libraries: React, Vite, vite-plugin-pwa, WebLLM, jsQR, qrcode-generator, IBM Plex fonts.
 
 ## License
 
