@@ -36,3 +36,15 @@ test('furnace-out forecast is reported for the replay', () => {
   const p = buildPlan(storm, DEFAULT_HOUSEHOLD);
   assert.ok(p.furnace.hoursTo55 !== null && p.furnace.hoursTo55 > 0);
 });
+
+test('corrupted saved settings fall back field by field', async () => {
+  const {sanitizeHousehold} = await import('./household.ts');
+  const h = sanitizeHousehold({insulation: 'foam', people: 'many', pets: 'yes', heat: 'wood', infants: true});
+  assert.equal(h.insulation, DEFAULT_HOUSEHOLD.insulation);
+  assert.equal(h.people, DEFAULT_HOUSEHOLD.people);
+  assert.equal(h.pets, DEFAULT_HOUSEHOLD.pets);
+  assert.equal(h.heat, 'wood');
+  assert.equal(h.infants, true);
+  assert.deepEqual(sanitizeHousehold(null), DEFAULT_HOUSEHOLD);
+  assert.deepEqual(sanitizeHousehold('garbage'), DEFAULT_HOUSEHOLD);
+});

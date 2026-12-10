@@ -1,6 +1,7 @@
 // Full click-through QA of the built app: every button, every feature, every screen.
 // Usage: npm run build && npm run preview -- --port 5391, then: node scripts/qa.mjs
 import {chromium} from 'playwright';
+import {checksum} from '../src/core/packet.ts';
 
 const BASE = process.env.WHITEOUT_URL ?? 'http://localhost:5391/';
 import {execFileSync} from 'node:child_process';
@@ -66,6 +67,16 @@ const go = async (page, q = '') => { await page.goto(BASE + q); await page.waitF
     expect(t.includes('7:00 PM'), t);
     await page.keyboard.press('ArrowLeft');
     return t;
+  });
+  await check('timeline: Home and End jump to the start and end of the storm', async () => {
+    await go(page);
+    await page.focus('.tm-svg');
+    await page.keyboard.press('End');
+    const end = await clock(page);
+    await page.keyboard.press('Home');
+    const start = await clock(page);
+    expect(end.includes('Dec 26') && start.includes('Dec 22 2022 · 12:00 AM'), `${end} / ${start}`);
+    return `${start} … ${end}`;
   });
   await check('timeline: clicking jumps the clock and headline changes', async () => {
     const box = await page.locator('.tm-svg').boundingBox();
@@ -205,6 +216,14 @@ const go = async (page, q = '') => { await page.goto(BASE + q); await page.waitF
     expect(steps === 5 && phase === 'Engine ON' && href.startsWith('sms:') && open === 0, `${steps} ${phase} ${open}`);
     return `${steps} steps, ${phase}, location in text`;
   });
+  await check('corrupted saved settings do not break the app', async () => {
+    await page.evaluate(() => localStorage.setItem('whiteout.v1', JSON.stringify({household: {insulation: 'foam', people: 'many'}, done: 'x'})));
+    await go(page);
+    const fc = await page.textContent('.fc-stats');
+    await page.evaluate(() => localStorage.removeItem('whiteout.v1'));
+    expect(!/NaN|Not in/.test(fc), fc);
+    return fc.slice(0, 40);
+  });
   await check('bad deep link falls back to the start', async () => {
     await go(page, '?t=garbage&view=nope');
     expect((await h1(page)).includes('Be home by'), 'did not fall back');
@@ -266,6 +285,19 @@ let packetText = '';
     const bad = await page.textContent('.rx-row [role=status]');
     expect(/1 added/.test(ok ?? "") && /rejected/.test(bad), `${ok} / ${bad}`);
     return `${ok} / ${bad}`;
+  });
+  await check('block: a packet wrapped across lines is accepted; one from the future is rejected', async () => {
+    const wrapped = packetText.replace(' S:', '\nS:');
+    await page.fill('.rx', wrapped);
+    await page.click('text=Add pasted text');
+    const ok = await page.textContent('.rx-row [role=status]');
+    const futureBody = packetText.replace(/ \*[0-9A-Z]{2}$/, '').replace(/T:\d{10}/, 'T:2612311200');
+    const future = `${futureBody} *${checksum(futureBody)}`;
+    await page.fill('.rx', future);
+    await page.click('text=Add pasted text');
+    const bad = await page.textContent('.rx-row [role=status]');
+    expect(/1 added/.test(ok) && /later than the current clock/.test(bad), `${ok} / ${bad}`);
+    return `${ok} / ${bad.slice(0, 90)}`;
   });
   await check('board: pasted packet shows on the responder board', async () => {
     await page.click('.tab >> text=Responders');
@@ -331,7 +363,7 @@ let packetText = '';
   await check('safety: all evals pass, filters work', async () => {
     await go(page, '?view=safety');
     const t = await h1(page);
-    expect(/83 of 83/.test(t), t);
+    expect(/(\d+) of \1 safety checks pass/.test(t), t);
     const all = await page.locator('.evals li').count();
     await page.click('.seg >> text=block');
     const block = await page.locator('.evals li').count();

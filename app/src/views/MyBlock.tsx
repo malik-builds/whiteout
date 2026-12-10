@@ -1,8 +1,8 @@
 import {useCallback, useMemo, useState} from 'react';
 import {useStore, usePackets} from '../state/store.tsx';
 import {NEIGHBORS} from '../data/demoBlock.ts';
-import {encodePacket, decodePacket, packetToSmsLink, SMS_LIMIT, type PacketData, type Need} from '../core/packet.ts';
-import {clockTime, hoursBetween, inHours} from '../core/format.ts';
+import {encodePacket, decodeAll, packetToSmsLink, SMS_LIMIT, type PacketData, type Need} from '../core/packet.ts';
+import {addHours, ago, clockTime, hoursBetween, inHours} from '../core/format.ts';
 import {rankHouseholds} from '../core/triage.ts';
 import {QrCode} from '../components/QrCode.tsx';
 import {QrScanner} from '../components/QrScanner.tsx';
@@ -32,7 +32,7 @@ export function MyBlock() {
     return new Map(ranked.map((r, i) => [r.packet.id, i]));
   }, [packets, now, forecast]);
   const sorted = [...rows].sort((a, b) => (order.get(a.n.id) ?? 99) - (order.get(b.n.id) ?? 99));
-  const needYou = rows.filter((r) => r.alarm || r.latest?.status !== 'ok').length;
+  const needYou = rows.filter((r) => r.alarm || r.latest?.status === 'help' || r.latest?.status === 'emergency').length;
 
   return (
     <main className="view block-view" id="main">
@@ -58,7 +58,7 @@ export function MyBlock() {
         </section>
         <div className="col-side">
           <MyPacket now={now} />
-          <Receive />
+          <Receive now={now} />
         </div>
       </div>
     </main>
@@ -91,7 +91,7 @@ function NeighborRow({name, who, id, phone, latest, silenceH, alarm, now}: RowPr
         <span className={`nb-status mono ${alarm ? 'is-alarm' : ''}`}>
           {alarm ? `Silent ${inHours(silenceH ?? 0)}` : latest ? statusLabel(latest.status) : 'No word yet'}
         </span>
-        {silenceH !== null && !alarm && <span className="nb-ago mono">heard {inHours(silenceH)} ago</span>}
+        {silenceH !== null && !alarm && <span className="nb-ago mono">heard {ago(silenceH)}</span>}
         <div className="nb-actions">
           <a className="btn small" href={sms}>Text check-in</a>
           <button type="button" className="btn small ghost" onClick={() => dispatch({type: 'checkin', id, at: now})}>Reached them</button>
@@ -116,10 +116,12 @@ function MyPacket({now}: {now: string}) {
   const [name, setName] = useState('Home');
   const [status, setStatus] = useState<PacketData['status']>('ok');
   const [power, setPower] = useState<PacketData['power']>('on');
-  const [indoorF, setIndoorF] = useState(66);
+  const [indoorText, setIndoorText] = useState('66');
+  const parsedF = Number.parseInt(indoorText, 10);
+  const indoorF = Number.isFinite(parsedF) ? Math.min(90, Math.max(20, parsedF)) : undefined;
   const [needs, setNeeds] = useState<Need[]>([]);
   const data: PacketData = {
-    v: 1, id: 'ME01', block: 'HH-12', name: name.trim() || 'Home', people: h.people,
+    v: 1, id: 'ME01', block: 'HH-12', name: packetName(name), people: h.people,
     flags: {infant: h.infants, older: h.olderAdults, powerMedical: h.powerMedical, fridgeMeds: h.fridgeMeds, mobility: false, pets: h.pets},
     heat: power === 'off' && h.heat !== 'wood' ? 'off' : 'on', power, indoorF, needs, status, sentAt: now,
   };
@@ -143,7 +145,7 @@ function MyPacket({now}: {now: string}) {
             <option value="on">On</option><option value="off">Out</option>
           </select>
         </label>
-        <label>Inside °F <input type="number" value={indoorF} min={20} max={90} onChange={(e) => setIndoorF(Number(e.target.value) || 0)} /></label>
+        <label>Inside °F <input type="number" inputMode="numeric" value={indoorText} min={20} max={90} onChange={(e) => setIndoorText(e.target.value.replace(/[^0-9-]/g, '').slice(0, 3))} /></label>
       </div>
       <div className="pk-needs" role="group" aria-label="Needs">
         {(['heat', 'meds', 'food', 'water', 'ride', 'shovel', 'check'] as Need[]).map((n) => (
@@ -165,26 +167,22 @@ function MyPacket({now}: {now: string}) {
   );
 }
 
-function Receive() {
+function Receive({now}: {now: string}) {
   const {dispatch} = useStore();
   const [text, setText] = useState('');
   const [result, setResult] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
 
   const addText = useCallback((raw: string) => {
-    // Cap the input: a real packet is 160 characters, so 50 lines is already generous.
-    const lines = raw.slice(0, 20_000).split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 50);
-    const ok: PacketData[] = [];
-    const bad: string[] = [];
-    for (const l of lines) {
-      const r = decodePacket(l);
-      if (r.ok) ok.push(r.data);
-      else bad.push(r.error);
-    }
-    dispatch({type: 'receive', packets: ok});
-    setResult(`${ok.length} added${ok.length === 1 ? ` (${ok[0].name.replace(/_/g, ' ')}, ${ok[0].status})` : ''}${bad.length ? `, ${bad.length} rejected (${bad[0]})` : ''}.`);
+    const {packets, errors} = decodeAll(raw);
+    // A packet stamped after the current clock is a typo or a wrong phone clock; it would hide newer news.
+    const fresh = packets.filter((p) => p.sentAt <= addHours(now, 1));
+    const future = packets.length - fresh.length;
+    dispatch({type: 'receive', packets: fresh});
+    const bad = [...errors, ...(future ? [`${future} sent after ${clockTime(now)}, which is later than the current clock`] : [])];
+    setResult(`${fresh.length} added${fresh.length === 1 ? ` (${displayName(fresh[0].name)}, ${fresh[0].status})` : ''}${bad.length ? `, ${bad.length} rejected (${bad[0]})` : ''}.`);
     return bad.length === 0;
-  }, [dispatch]);
+  }, [dispatch, now]);
 
   const onScan = useCallback((scanned: string) => {
     setScanning(false);
@@ -206,4 +204,14 @@ function Receive() {
       {scanning && <QrScanner onText={onScan} onClose={() => setScanning(false)} />}
     </section>
   );
+}
+
+/** Names travel as plain letters and digits: "José 😀" becomes "Jose". */
+function packetName(raw: string): string {
+  const clean = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9'. -]/g, '').trim().replace(/\s+/g, ' ');
+  return clean.slice(0, 12) || 'Home';
+}
+
+function displayName(name: string): string {
+  return name.replace(/_/g, ' ').trim() || 'A household';
 }

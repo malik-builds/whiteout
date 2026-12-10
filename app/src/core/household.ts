@@ -1,7 +1,7 @@
 // Turns a household profile plus a storm into a timed action list:
 // each step has a "do it by" time worked backward from the hazard it protects against.
 import type {Storm} from './weather.ts';
-import {findHazards, lastSafeTravel, type Hazard} from './hazards.ts';
+import {findHazards, lastSafeTravel, hourRisk, type Hazard} from './hazards.ts';
 import {heatLoss, type Insulation} from './physics.ts';
 import {clockTime, dayLabel} from './format.ts';
 
@@ -33,6 +33,29 @@ export const DEFAULT_HOUSEHOLD: Household = {
   exteriorWallPipes: true,
 };
 
+const HEAT_TYPES: readonly Household['heat'][] = ['gas-forced-air', 'electric', 'boiler', 'wood', 'heat-pump'];
+const INSULATION_TYPES: readonly Household['insulation'][] = ['drafty', 'average', 'tight'];
+
+/** Rebuild a household from untrusted saved data, field by field; anything odd falls back to the default. */
+export function sanitizeHousehold(raw: unknown): Household {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const bool = (k: keyof Household) => (typeof r[k] === 'boolean' ? (r[k] as boolean) : (DEFAULT_HOUSEHOLD[k] as boolean));
+  const people = typeof r.people === 'number' && Number.isInteger(r.people) && r.people >= 1 && r.people <= 20 ? r.people : DEFAULT_HOUSEHOLD.people;
+  return {
+    people,
+    infants: bool('infants'),
+    olderAdults: bool('olderAdults'),
+    powerMedical: bool('powerMedical'),
+    fridgeMeds: bool('fridgeMeds'),
+    heat: HEAT_TYPES.includes(r.heat as Household['heat']) ? (r.heat as Household['heat']) : DEFAULT_HOUSEHOLD.heat,
+    insulation: INSULATION_TYPES.includes(r.insulation as Household['insulation']) ? (r.insulation as Household['insulation']) : DEFAULT_HOUSEHOLD.insulation,
+    generator: bool('generator'),
+    car: bool('car'),
+    pets: bool('pets'),
+    exteriorWallPipes: bool('exteriorWallPipes'),
+  };
+}
+
 export type Step = {
   id: string;
   by: string | null; // ISO hour to finish by; null = any time
@@ -45,6 +68,7 @@ export type Step = {
 export type Plan = {
   hazards: Hazard[];
   travel: {lastSafe: string; dangerFrom: string} | null;
+  travelNow: 'ok' | 'caution' | 'avoid';
   furnace: {hoursTo55: number | null; peopleF: number; hoursToPeople: number | null; startTime: string; spanH: number};
   steps: Step[];
 };
@@ -94,7 +118,7 @@ export function buildPlan(storm: Storm, home: Household, fromIndex = 0): Plan {
   steps.push({id: 'phones', by: before, agent: 'Planner', priority: 2, why: 'Phones are your only link if power and internet go', text: 'Charge every phone and power bank. Save this plan for offline use.'});
 
   steps.sort((a, b) => a.priority - b.priority || (a.by ?? '9').localeCompare(b.by ?? '9'));
-  return {hazards, travel, furnace: {hoursTo55: cooling.hoursTo55, peopleF: cooling.peopleF, hoursToPeople: cooling.hoursToPeople, startTime, spanH: outdoor.length}, steps};
+  return {hazards, travel, travelNow: hours[0] ? hourRisk(hours[0]).travel : 'ok', furnace: {hoursTo55: cooling.hoursTo55, peopleF: cooling.peopleF, hoursToPeople: cooling.hoursToPeople, startTime, spanH: outdoor.length}, steps};
 }
 
 function furnaceWhy(home: Household, to55: number | null, peopleF: number, toPeople: number | null): string {

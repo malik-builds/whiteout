@@ -16,7 +16,7 @@ export function AgentTrace({plan, alerts = []}: Props) {
       to: 'Planner',
       tool: alerts.length ? 'findHazards · lastSafeTravel · nwsAlerts' : 'findHazards · lastSafeTravel',
       text: (severe.length
-        ? `${severe.length} hazard window${severe.length > 1 ? 's' : ''} ahead. ${plan.travel ? `Last safe drive ${clockTime(plan.travel.lastSafe)}.` : 'Roads unsafe now.'}`
+        ? `${severe.length} hazard window${severe.length > 1 ? 's' : ''} ahead. ${plan.travel ? `Last safe drive ${clockTime(plan.travel.lastSafe)}.` : plan.travelNow === 'avoid' ? 'Roads unsafe now.' : 'Roads passable.'}`
         : 'No severe hazards in range.') + nws,
     },
     {

@@ -54,7 +54,9 @@ export function ask(question: string, storm: Storm, home: Household, index: numb
 
   const post = reviewText(text, {travel: risk.travel, windChillF: wc, generator: home.generator});
   trace.push({agent: 'Safety', tool: 'guardian.reviewText', note: post.verdict === 'approve' ? 'Approved.' : `${post.verdict.toUpperCase()}: ${post.message}`});
-  const final = post.verdict === 'block' ? post.message : post.verdict === 'modify' ? [text, post.saferAlternative ?? post.message].join(' ') : text;
+  const extra = post.saferAlternative ?? post.message;
+  const repeats = extra.toLowerCase().slice(0, 24).split(',')[0];
+  const final = post.verdict === 'block' ? post.message : post.verdict === 'modify' && !text.toLowerCase().includes(repeats) ? `${text} ${extra}` : text;
   return {intent, text: final, verdict: post, trace};
 }
 

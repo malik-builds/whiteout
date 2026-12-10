@@ -531,3 +531,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--cold); outl
 .stuck-left { font-size: 2.6rem; line-height: 1; letter-spacing: -0.03em; }
 .stuck-msg { font-size: 0.75rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 8px; word-break: break-word; }
 @media (max-width: 640px) { .stuck-grid { grid-template-columns: 1fr; } .stuck-box { padding: var(--space-4); } }
+
+.nb-last, .nb-name, .rank-name, .rank-reasons, .pk-text code, .alert p { overflow-wrap: anywhere; }
+:root[data-grid='down'] .alert-tag, :root[data-grid='down'] .stuck-btn { color: #000; }

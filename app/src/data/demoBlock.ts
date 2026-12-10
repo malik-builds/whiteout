@@ -26,12 +26,12 @@ export const DEMO_PACKETS: PacketData[] = [
   p({id: 'OKAF', block: 'HH-12', name: 'Okafor', age: 81, people: 1, flags: {older: true, fridgeMeds: true}, heat: 'on', power: 'on', indoorF: 67, status: 'ok', sentAt: '2022-12-22T20:30'}),
   p({id: 'DANA', block: 'HH-12', name: 'Dana', people: 3, flags: {pets: true}, heat: 'on', power: 'on', indoorF: 69, status: 'ok', sentAt: '2022-12-22T21:00'}),
   p({id: 'PARK', block: 'HH-12', name: 'Parks', people: 4, flags: {infant: true}, heat: 'on', power: 'on', indoorF: 68, status: 'ok', sentAt: '2022-12-22T21:40'}),
-  p({id: 'JIML', block: 'HH-12', name: 'Jim_Lou', age: 74, people: 2, flags: {older: true, mobility: true}, heat: 'on', power: 'on', indoorF: 68, status: 'ok', sentAt: '2022-12-22T22:10'}),
+  p({id: 'JIML', block: 'HH-12', name: 'Jim_and_Lou', age: 74, people: 2, flags: {older: true, mobility: true}, heat: 'on', power: 'on', indoorF: 68, status: 'ok', sentAt: '2022-12-22T22:10'}),
   // the storm hits: power fails across the street around 7 AM
   p({id: 'DANA', block: 'HH-12', name: 'Dana', people: 3, flags: {pets: true}, heat: 'low', power: 'off', indoorF: 64, status: 'ok', sentAt: '2022-12-23T08:30', note: 'power out, fireplace going'}),
   p({id: 'R0SA', block: 'HH-12', name: 'Rosa', age: 78, people: 1, flags: {older: true, powerMedical: true}, heat: 'off', power: 'off', indoorF: 61, deviceRunwayH: 3, needs: ['heat', 'check'], status: 'help', sentAt: '2022-12-23T09:10', note: 'concentrator on battery'}),
   p({id: 'PARK', block: 'HH-12', name: 'Parks', people: 4, flags: {infant: true}, heat: 'off', power: 'off', indoorF: 62, needs: ['heat'], status: 'help', sentAt: '2022-12-23T10:05'}),
-  p({id: 'JIML', block: 'HH-12', name: 'Jim_Lou', age: 74, people: 2, flags: {older: true, mobility: true}, heat: 'off', power: 'off', indoorF: 60, needs: ['shovel', 'check'], status: 'help', sentAt: '2022-12-23T11:20', note: 'drifts block the ramp'}),
+  p({id: 'JIML', block: 'HH-12', name: 'Jim_and_Lou', age: 74, people: 2, flags: {older: true, mobility: true}, heat: 'off', power: 'off', indoorF: 60, needs: ['shovel', 'check'], status: 'help', sentAt: '2022-12-23T11:20', note: 'drifts block the ramp'}),
   ...otherBlocks(),
 ];
 

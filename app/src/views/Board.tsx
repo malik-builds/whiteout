@@ -1,7 +1,7 @@
 import {useMemo, useState} from 'react';
 import {useStore, usePackets} from '../state/store.tsx';
 import {rankHouseholds, silenceByBlock, NO_KNOWN_HARM_H, type Ranked} from '../core/triage.ts';
-import {clockTime, inHours} from '../core/format.ts';
+import {clockTime, inHours, ago} from '../core/format.ts';
 
 const TIER_LABEL: Record<Ranked['tier'], string> = {now: 'Go now', soon: 'Next', watch: 'Watch', ok: 'OK'};
 
@@ -40,7 +40,7 @@ export function Board() {
                 </div>
                 <div className="rank-body">
                   <p className="rank-name">
-                    {r.packet.name.replace('_', ' & ')}
+                    {r.packet.name.replace(/_/g, ' ').trim() || `Household ${r.packet.id}`}
                     {r.packet.age !== undefined && <span className="rank-age">, {r.packet.age}</span>}
                     <span className="rank-block mono">{r.packet.block}</span>
                     {fromText.has(`${r.packet.id}@${r.packet.sentAt}`) && <span className="rank-new mono">by text</span>}
@@ -49,7 +49,7 @@ export function Board() {
                     {r.reasons.slice(0, 3).map((x) => <li key={x.factor + x.detail}>{x.detail}</li>)}
                   </ul>
                 </div>
-                <span className="rank-silence mono">{r.silenceH >= 3 ? `quiet ${inHours(r.silenceH)}` : `${inHours(r.silenceH)} ago`}</span>
+                <span className="rank-silence mono">{r.silenceH >= 3 ? `quiet ${inHours(r.silenceH)}` : ago(r.silenceH)}</span>
               </li>
             ))}
           </ol>
@@ -70,7 +70,7 @@ export function Board() {
               {blocks.map((b) => {
                 const level = b.lastHeardH >= 12 ? 3 : b.lastHeardH >= 6 ? 2 : b.lastHeardH >= 3 ? 1 : 0;
                 return (
-                  <div key={b.block} className={`sb sb-${level}`} title={`${b.block}: last heard ${inHours(b.lastHeardH)} ago`}>
+                  <div key={b.block} className={`sb sb-${level}`} title={`${b.block}: last heard ${ago(b.lastHeardH)}`}>
                     <span className="sb-name mono">{b.block}</span>
                     <span className="sb-h mono">{inHours(b.lastHeardH)}</span>
                     <span className="sb-n">{b.households} homes</span>

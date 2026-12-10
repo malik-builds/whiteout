@@ -145,7 +145,9 @@ function cleanNote(note: string): string {
 }
 
 function clampInt(n: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, Math.round(n)));
+  // Bad input (NaN, null, a string) becomes the low end instead of "NaN" in the text.
+  const v = typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : lo;
+  return Math.min(hi, Math.max(lo, v));
 }
 
 /**
@@ -189,6 +191,7 @@ export function decodePacket(text: string): DecodeResult {
 }
 
 function decodeCandidate(packet: string, sentChecksum: string): DecodeResult {
+  if (packet.length > SMS_LIMIT) return {ok: false, error: `Packet is longer than ${SMS_LIMIT} characters, so it was not made by Whiteout.`};
   const body = packet.slice(0, packet.length - ' *XX'.length).trim();
   if (checksum(body) !== sentChecksum.toUpperCase()) {
     return {ok: false, error: 'Checksum does not match: the packet was changed or mistyped.'};
@@ -234,7 +237,8 @@ function parseFlags(token: string): PacketFlags {
 function parseNeeds(token: string): Need[] | null {
   if (token === '-') return [];
   const parts = token.toLowerCase().split(',');
-  return parts.every((p): p is Need => (NEEDS as readonly string[]).includes(p)) ? parts : null;
+  if (!parts.every((p): p is Need => (NEEDS as readonly string[]).includes(p))) return null;
+  return [...new Set(parts)] as Need[];
 }
 
 function parseTime(token: string): string | null {
@@ -255,4 +259,22 @@ export function packetToSmsLink(text: string, phone: string | undefined, platfor
   const number = (phone ?? '').replace(/(?!^\+)[^\d]/g, '');
   const body = encodeURIComponent(text).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
   return `sms:${number}${platform === 'ios' ? '&' : '?'}body=${body}`;
+}
+
+/**
+ * Every packet in a pasted or scanned text, even when an SMS app wrapped a packet across
+ * lines. Returns the good packets and one error per piece that looked like a packet but failed.
+ */
+export function decodeAll(text: string): {packets: PacketData[]; errors: string[]} {
+  const flat = String(text).slice(0, 20_000).replace(/\s+/g, ' ');
+  const pieces = flat.split(/(?=\bWO1 )/i).filter((p) => /^WO1 /i.test(p));
+  const packets: PacketData[] = [];
+  const errors: string[] = [];
+  for (const piece of pieces.slice(0, 50)) {
+    const r = decodePacket(piece);
+    if (r.ok) packets.push(r.data);
+    else errors.push(r.error);
+  }
+  if (pieces.length === 0 && flat.trim()) errors.push('No Whiteout packet found (looking for "WO1 ... *XX").');
+  return {packets, errors};
 }

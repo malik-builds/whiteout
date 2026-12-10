@@ -47,3 +47,25 @@ test('heat answer matches the furnace-out clock exactly (same model, same hour, 
   assert.ok(a.text.includes(`55°F in about ${inHours(f.hoursTo55!)}`), a.text);
   assert.ok(a.text.includes(`50°F`), a.text);
 });
+
+test('every intent gives a real answer at several hours of the storm', () => {
+  const questions = ['how do I keep my pipes from freezing', 'should I check on my grandma', 'when is the worst of it', 'what should I do', 'how long can I be outside?', 'can I drive to the store?'];
+  for (const t of ['2022-12-22T18:00', '2022-12-23T10:00', '2022-12-25T20:00']) {
+    for (const q of questions) {
+      const a = ask(q, storm, DEFAULT_HOUSEHOLD, at(t));
+      assert.ok(a.text.length > 20 && !/undefined|NaN/.test(a.text), `${t} ${q}: ${a.text}`);
+    }
+  }
+});
+
+test('during the whiteout, a travel question gets the next safe window or a stay-put answer', () => {
+  const a = ask('when can I leave?', storm, DEFAULT_HOUSEHOLD, at('2022-12-23T10:00'));
+  assert.notEqual(a.verdict.verdict, 'block');
+  assert.ok(/window|Stay put|Do not drive/.test(a.text), a.text);
+});
+
+test('the AI router can supply an intent the keywords missed', () => {
+  const a = ask('the radiators went quiet', storm, DEFAULT_HOUSEHOLD, at('2022-12-23T08:00'), 'heat');
+  assert.equal(a.intent, 'heat');
+  assert.equal(a.trace[0].tool, 'on-device model');
+});

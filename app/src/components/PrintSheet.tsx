@@ -15,7 +15,7 @@ export function PrintSheet({plan, place, nowTime}: Props) {
       <div className="ps-row">
         <div>
           <h2>Deadlines</h2>
-          {plan.travel ? <p><b>Be home by {clockTime(plan.travel.lastSafe)}</b> {dayLabel(plan.travel.lastSafe)}. Roads turn dangerous at {clockTime(plan.travel.dangerFrom)}.</p> : <p><b>Stay off the roads.</b></p>}
+          {plan.travel ? <p><b>Be home by {clockTime(plan.travel.lastSafe)}</b> {dayLabel(plan.travel.lastSafe)}. Roads turn dangerous at {clockTime(plan.travel.dangerFrom)}.</p> : plan.travelNow === 'avoid' ? <p><b>Stay off the roads.</b></p> : <p>No dangerous travel window in the forecast. Check again before long trips.</p>}
           {plan.hazards.filter((z) => z.severity === 3).slice(0, 3).map((z) => <p key={z.kind + z.start}>{z.title}: {clockTime(z.start)} {dayLabel(z.start)}</p>)}
         </div>
         <div>

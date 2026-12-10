@@ -42,7 +42,7 @@ const TIER_LIMITS: ReadonlyArray<[Tier, number]> = [['now', 2], ['soon', 8], ['w
 
 export function rankHouseholds(packets: PacketData[], now: string, outdoorForecastF: number[], opts: TriageOptions = {}): Ranked[] {
   const alarmH = opts.silenceAlarmH ?? DEFAULT_SILENCE_ALARM_H;
-  return latestPerHousehold(packets)
+  return latestPerHousehold(packets.filter((p) => p.sentAt <= now))
     .map((p) => rankOne(p, hoursBetween(p.sentAt, now), outdoorForecastF, alarmH))
     .sort((a, b) => a.hoursToHarm - b.hoursToHarm || b.score - a.score || a.packet.id.localeCompare(b.packet.id));
 }
@@ -109,7 +109,7 @@ function needReason(need: Need, p: PacketData, silenceH: number): Reason {
 }
 
 function silenceReasons(p: PacketData, silenceH: number, alarmH: number): Reason[] {
-  if (silenceH <= alarmH || !isVulnerable(p)) return [];
+  if (silenceH < alarmH || !isVulnerable(p)) return [];
   // Silence is uncertain risk: it never outranks a known clock that is already under an hour.
   const checkWithin = round1(Math.max(SILENCE_FLOOR_H, 2 * alarmH - silenceH));
   return [{factor: 'silence', detail: `No word for ${Math.floor(silenceH)} h from a household that needs checking on`, hours: checkWithin}];
@@ -145,7 +145,7 @@ function tierFor(hoursToHarm: number): Tier {
 
 export function silenceByBlock(packets: PacketData[], now: string, opts: TriageOptions = {}): BlockSilence[] {
   const alarmH = opts.silenceAlarmH ?? DEFAULT_SILENCE_ALARM_H;
-  const latest = latestPerHousehold(packets);
+  const latest = latestPerHousehold(packets.filter((p) => p.sentAt <= now));
   const blocks = [...new Set(latest.map((p) => p.block))];
   return blocks
     .map((block): BlockSilence => {

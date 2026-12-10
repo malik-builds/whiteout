@@ -199,3 +199,34 @@ test('sms links: iOS uses &body=, Android ?body=, body fully encoded', () => {
   assert.equal(decodeURIComponent(ios.split('body=')[1]), text);
   assert.equal(packetToSmsLink('hi', undefined, 'ios'), 'sms:&body=hi');
 });
+
+test('decodeAll: finds every packet, even one wrapped across lines by an SMS app', async () => {
+  const {decodeAll} = await import('./packet.ts');
+  const a = encodePacket({...ROSA, id: 'AAAA'});
+  const b = encodePacket({...ROSA, id: 'BBBB', name: 'Bo'});
+  const wrapped = a.replace(' S:', '\nS:');
+  const r = decodeAll(`first one:\n${wrapped}\nand also ${b}`);
+  assert.deepEqual(r.packets.map((p) => p.id), ['AAAA', 'BBBB']);
+  assert.equal(r.errors.length, 0);
+  assert.equal(decodeAll('hello there').errors.length, 1);
+});
+
+test('duplicate needs are collapsed and oversized packets are rejected', async () => {
+  const {checksum} = await import('./packet.ts');
+  const body = encodePacket({...ROSA, needs: ['check']}).replace(/ \*[0-9A-Z]{2}$/, '').replace('N:check', 'N:check,check,ride,ride');
+  const r = decodePacket(`${body} *${checksum(body)}`);
+  assert.ok(r.ok, r.ok ? '' : r.error);
+  if (r.ok) assert.deepEqual(r.data.needs, ['check', 'ride']);
+  const longBody = `WO1 HH-12 Rosa 78 p1 FL:OM H:off P:off 52F R1.5 N:heat S:help T:2212231405 #K3F9 M:${'x'.repeat(200)}`;
+  assert.equal(decodePacket(`${longBody} *${checksum(longBody)}`).ok, false);
+});
+
+test('garbage numbers never produce an unreadable packet', () => {
+  const text = encodePacket({...ROSA, people: Number.NaN, age: 150, indoorF: Number.NaN as unknown as number, name: '<script>alert(1)</script>'});
+  const r = decodePacket(text);
+  assert.ok(r.ok, r.ok ? '' : r.error);
+  if (r.ok) {
+    assert.equal(r.data.people, 1);
+    assert.ok(!/[<>]/.test(r.data.name));
+  }
+});

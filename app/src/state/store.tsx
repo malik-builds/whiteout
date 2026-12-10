@@ -1,7 +1,7 @@
 import {createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode} from 'react';
 import replayStorm from '../data/blizzard2022.json';
-import type {Storm, Alert} from '../core/weather.ts';
-import {DEFAULT_HOUSEHOLD, type Household} from '../core/household.ts';
+import {localNowIso, type Storm, type Alert} from '../core/weather.ts';
+import {DEFAULT_HOUSEHOLD, sanitizeHousehold, type Household} from '../core/household.ts';
 import type {PacketData} from '../core/packet.ts';
 import {DEMO_PACKETS} from '../data/demoBlock.ts';
 
@@ -51,9 +51,9 @@ function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return {household: DEFAULT_HOUSEHOLD, done: []};
-    const parsed = JSON.parse(raw) as Partial<Saved>;
+    const parsed = (JSON.parse(raw) ?? {}) as Partial<Saved>;
     return {
-      household: {...DEFAULT_HOUSEHOLD, ...(parsed.household ?? {})},
+      household: sanitizeHousehold(parsed.household),
       done: Array.isArray(parsed.done) ? parsed.done.filter((d) => typeof d === 'string') : [],
     };
   } catch {
@@ -138,9 +138,7 @@ function reducer(state: State, action: Action): State {
 
 /** First forecast hour at or after the device's local clock, so a cached forecast is never shown as "now" when it is hours old. */
 function currentHourIndex(storm: Storm): number {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  const nowIso = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:00`;
+  const nowIso = localNowIso(storm.utcOffsetSec);
   const i = storm.hours.findIndex((h) => h.time >= nowIso);
   return i < 0 ? storm.hours.length - 1 : i;
 }

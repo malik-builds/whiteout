@@ -93,6 +93,11 @@ export function TimeMachine({hours, hazards, index, onSeek}: Props) {
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') onSeek(Math.min(n - 1, index + 1));
           if (e.key === 'ArrowLeft') onSeek(Math.max(0, index - 1));
+          if (e.key === 'PageUp') onSeek(Math.max(0, index - 6));
+          if (e.key === 'PageDown') onSeek(Math.min(n - 1, index + 6));
+          if (e.key === 'Home') onSeek(0);
+          if (e.key === 'End') onSeek(n - 1);
+          if (['PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) e.preventDefault();
         }}
       >
         {/* past is dimmed: the future is what you plan for */}

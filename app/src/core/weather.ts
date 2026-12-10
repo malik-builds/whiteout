@@ -19,6 +19,7 @@ export type Storm = {
   lon: number;
   source: string;
   hours: Hour[];
+  utcOffsetSec?: number; // the forecast location's offset from UTC (live mode)
 };
 
 export type Alert = {
@@ -64,7 +65,8 @@ export async function fetchForecast(lat: number, lon: number, place: string, sig
     code: maybe(h.weather_code?.[i]),
   })));
   if (hours.length === 0) throw new Error('Forecast came back empty');
-  return {id: 'live', name: 'Next 72 hours', place, lat, lon, source: 'Open-Meteo forecast', hours};
+  const utcOffsetSec = typeof body.utc_offset_seconds === 'number' ? body.utc_offset_seconds : undefined;
+  return {id: 'live', name: 'Next 72 hours', place, lat, lon, source: 'Open-Meteo forecast', hours, utcOffsetSec};
 }
 
 /** Active National Weather Service alerts for a point. Empty list when calm. */
@@ -113,6 +115,12 @@ export function fillGaps(raw: RawHour[]): Hour[] {
     prev = hour;
   }
   return out;
+}
+
+/** The current hour as a local ISO string in the forecast location's own time zone. */
+export function localNowIso(utcOffsetSec: number | undefined, nowMs = Date.now()): string {
+  const d = utcOffsetSec === undefined ? new Date(nowMs - new Date(nowMs).getTimezoneOffset() * 60_000) : new Date(nowMs + utcOffsetSec * 1000);
+  return d.toISOString().slice(0, 13) + ':00';
 }
 
 /** True when a value parsed from storage looks like a usable Storm. */

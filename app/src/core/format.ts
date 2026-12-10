@@ -52,10 +52,15 @@ export function addHours(iso: string, h: number): string {
 
 export function inHours(h: number): string {
   if (h <= 0) return 'now';
-  if (h < 1) return `${Math.round(h * 60)} min`;
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))} min`;
   const whole = Math.floor(h);
   const min = Math.round((h - whole) * 60);
   return min === 0 ? `${whole} h` : `${whole} h ${min} min`;
+}
+
+/** "3 h ago", or "just now" (never "now ago"). */
+export function ago(h: number): string {
+  return h < 1 / 60 ? 'just now' : `${inHours(h)} ago`;
 }
 
 export function deg(f: number): string {
