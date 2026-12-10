@@ -184,6 +184,27 @@ const go = async (page, q = '') => { await page.goto(BASE + q); await page.waitF
     await page.click('text=Replay the 2022 blizzard');
     return place.trim();
   });
+  await check('replay shows the real 2022 NWS bulletin for the hour', async () => {
+    await go(page, '?t=2022-12-23T12:00');
+    const events = await page.locator('.alert-event').allTextContents();
+    await page.click('.alert summary');
+    const link = await page.locator('.alert a').getAttribute('href');
+    expect(events.includes('Blizzard Warning') && link.includes('iastate.edu'), `${events} ${link}`);
+    return events.join(' + ');
+  });
+  await check('stuck-in-car: steps, engine timer, location text, Escape closes', async () => {
+    await page.click('text=I\'m stuck in my car');
+    const steps = await page.locator('.stuck-steps li').count();
+    await page.click('text=Start: tailpipe is clear');
+    const phase = await page.textContent('.stuck-phase');
+    await page.click('text=Add my location');
+    await page.waitForFunction(() => document.querySelector('.stuck-msg')?.textContent?.includes('41.49930'), null, {timeout: 10000});
+    const href = await page.locator('.stuck-help a.btn').getAttribute('href');
+    await page.keyboard.press('Escape');
+    const open = await page.locator('.stuck').count();
+    expect(steps === 5 && phase === 'Engine ON' && href.startsWith('sms:') && open === 0, `${steps} ${phase} ${open}`);
+    return `${steps} steps, ${phase}, location in text`;
+  });
   await check('bad deep link falls back to the start', async () => {
     await go(page, '?t=garbage&view=nope');
     expect((await h1(page)).includes('Be home by'), 'did not fall back');

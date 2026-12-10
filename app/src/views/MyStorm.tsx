@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {useStore} from '../state/store.tsx';
 import {buildPlan} from '../core/household.ts';
 import {findHazards, hourRisk} from '../core/hazards.ts';
@@ -16,6 +16,7 @@ import {AlertBanner} from '../components/AlertBanner.tsx';
 import {replayAlerts} from '../data/nws2022.ts';
 import {Snowfall} from '../components/Snowfall.tsx';
 import {PrintSheet} from '../components/PrintSheet.tsx';
+import {StuckInCar} from '../components/StuckInCar.tsx';
 
 export function MyStorm() {
   const {state, dispatch} = useStore();
@@ -24,6 +25,7 @@ export function MyStorm() {
   const allHazards = useMemo(() => findHazards(storm.hours), [storm]);
   const plan = useMemo(() => buildPlan(storm, household, hourIndex), [storm, household, hourIndex]);
   const risk = hourRisk(now);
+  const [stuck, setStuck] = useState(false);
   const alerts = useMemo(() => (state.mode === 'replay' ? replayAlerts(now.time) : state.alerts), [state.mode, state.alerts, now.time]);
   const headline = makeHeadline(plan, now.time, risk.travel);
 
@@ -46,6 +48,7 @@ export function MyStorm() {
             </p>
           )}
           <ModeSwitch />
+          <button type="button" className="btn stuck-btn" onClick={() => setStuck(true)}>I'm stuck in my car</button>
         </div>
         <NowPanel tempF={now.tempF} windMph={now.windMph} gustMph={now.gustMph} snowIn={now.snowIn} travel={risk.travel} score={risk.score} />
       </section>
@@ -64,6 +67,7 @@ export function MyStorm() {
         </aside>
       </div>
       <PrintSheet plan={plan} place={storm.place} nowTime={now.time} />
+      {stuck && <StuckInCar tempF={now.tempF} windMph={now.windMph} people={household.people} onClose={() => setStuck(false)} />}
     </main>
   );
 }
