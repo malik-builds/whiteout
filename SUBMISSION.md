@@ -116,6 +116,8 @@ Every handoff between agents shows on screen, so you can see how it decided.
 ## How I built it
 I designed the agents and the safety rules and used Claude Code as my AI pair programmer to write a lot of the code under my direction.
 
+Libraries and APIs: React, Vite, vite-plugin-pwa, WebLLM, jsQR, qrcode-generator, and IBM Plex fonts. Data: Open-Meteo, the National Weather Service, and the Iowa Environmental Mesonet archive.
+
 ---
 
 ## Gallery images
