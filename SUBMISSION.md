@@ -85,6 +85,8 @@ It has four working screens, live and replay modes, a power-out mode, a stuck-in
 ## How I built it
 I designed the product and the safety rules, set the testing bar, and used Claude Code as my AI pair programmer to write a lot of the code. An independent tester found 20 safety misses and 12 bugs, and I fixed all of them before I shipped.
 
+Libraries: React, Vite, vite-plugin-pwa, WebLLM, jsQR, qrcode-generator, and IBM Plex fonts. Data: Open-Meteo, the National Weather Service, and the Iowa Environmental Mesonet archive.
+
 ## What's next
 I want to add maps of the old warning areas to the replay, plan routes for responders, and test it with a real neighborhood.
 
