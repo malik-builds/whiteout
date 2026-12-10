@@ -1,21 +1,23 @@
 import type {Plan} from '../core/household.ts';
+import type {Alert} from '../core/weather.ts';
 import {clockTime, inHours} from '../core/format.ts';
 
-type Props = {plan: Plan; nowTime: string};
+type Props = {plan: Plan; nowTime: string; alerts?: Alert[]};
 
 type Card = {agent: 'Forecaster' | 'Planner' | 'Safety' | 'Neighbor'; to: string; text: string; tool: string};
 
 /** The handoffs between agents, shown so a person can check the reasoning. */
-export function AgentTrace({plan}: Props) {
+export function AgentTrace({plan, alerts = []}: Props) {
+  const nws = alerts.length ? ` NWS: ${alerts.map((a) => a.event).join(', ')}.` : '';
   const severe = plan.hazards.filter((z) => z.severity >= 2);
   const cards: Card[] = [
     {
       agent: 'Forecaster',
       to: 'Planner',
-      tool: 'findHazards · lastSafeTravel',
-      text: severe.length
+      tool: alerts.length ? 'findHazards · lastSafeTravel · nwsAlerts' : 'findHazards · lastSafeTravel',
+      text: (severe.length
         ? `${severe.length} hazard window${severe.length > 1 ? 's' : ''} ahead. ${plan.travel ? `Last safe drive ${clockTime(plan.travel.lastSafe)}.` : 'Roads unsafe now.'}`
-        : 'No severe hazards in range.',
+        : 'No severe hazards in range.') + nws,
     },
     {
       agent: 'Planner',

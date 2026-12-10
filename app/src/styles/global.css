@@ -506,3 +506,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--cold); outl
 .scanner-frame { position: absolute; top: 12%; left: 12%; width: 76%; aspect-ratio: 1; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.25); pointer-events: none; }
 .scanner-status { color: #fff; font-size: var(--text-s); text-align: center; }
 .rx-row { flex-wrap: wrap; }
+
+.alert-event { margin-right: 4px; }
+.alert-event + .alert-event::before { content: '+ '; font-weight: 400; color: var(--ink-2); }
+.alert-headline { font-weight: 600; }
+.alert-body + .alert-body { border-top: 1px solid var(--hazard); padding-top: 8px; margin-top: 8px; }
+.alert a { color: inherit; }

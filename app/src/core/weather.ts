@@ -30,6 +30,8 @@ export type Alert = {
   instruction: string;
   onset: string | null;
   ends: string | null;
+  url?: string; // the original bulletin, when known
+  issued?: string; // local ISO minute the bulletin was issued (replay)
 };
 
 const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';

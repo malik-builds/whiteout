@@ -13,6 +13,7 @@ import {AskBox} from '../components/AskBox.tsx';
 import {ModeSwitch} from '../components/ModeSwitch.tsx';
 import {GridDown} from '../components/GridDown.tsx';
 import {AlertBanner} from '../components/AlertBanner.tsx';
+import {replayAlerts} from '../data/nws2022.ts';
 import {Snowfall} from '../components/Snowfall.tsx';
 import {PrintSheet} from '../components/PrintSheet.tsx';
 
@@ -23,12 +24,13 @@ export function MyStorm() {
   const allHazards = useMemo(() => findHazards(storm.hours), [storm]);
   const plan = useMemo(() => buildPlan(storm, household, hourIndex), [storm, household, hourIndex]);
   const risk = hourRisk(now);
+  const alerts = useMemo(() => (state.mode === 'replay' ? replayAlerts(now.time) : state.alerts), [state.mode, state.alerts, now.time]);
   const headline = makeHeadline(plan, now.time, risk.travel);
 
   return (
     <main className="view storm-view" id="main">
       <GridDown />
-      <AlertBanner alerts={state.alerts} />
+      <AlertBanner alerts={alerts} replay={state.mode === 'replay'} />
       <Snowfall snowIn={now.snowIn} gustMph={now.gustMph} enabled={state.grid === 'up'} />
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-copy">
@@ -57,7 +59,7 @@ export function MyStorm() {
         <aside className="col-side">
           <AskBox />
           <FurnaceClock hours={storm.hours.slice(hourIndex)} insulation={household.insulation} vulnerable={household.olderAdults || household.infants} />
-          <AgentTrace plan={plan} nowTime={now.time} />
+          <AgentTrace plan={plan} nowTime={now.time} alerts={alerts} />
           <HouseholdCard />
         </aside>
       </div>
