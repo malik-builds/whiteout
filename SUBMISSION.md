@@ -123,7 +123,9 @@ A pilot with a Cleveland-area block club and community emergency response team, 
 | `whiteout-video/out/whiteout-main.mp4` | 2:46 | Arbiter Hacks (2-3 min), GenHacks (3 min max) |
 | `whiteout-video/out/whiteout-extended.mp4` | 3:55 | Hackstead: Winterfest (3-5 min) |
 
-Upload both to YouTube as Unlisted, then paste the links into Devpost and the README.
+Uploaded (Unlisted):
+- Main cut (2:46): https://youtu.be/nqdy67Z8Emc (use for Arbiter and GenHacks)
+- Extended cut (3:55): https://youtu.be/eNxGiv_V9tw (use for Hackstead)
 
 ## Gallery images
 

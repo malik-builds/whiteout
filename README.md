@@ -4,7 +4,7 @@
 
 Storms knock out power and internet exactly when people need help most. Whiteout plans for the storm before it hits. After the power fails it keeps running on the phone, and it connects households, neighbors and first responders over plain text messages.
 
-Live demo: https://malik-builds.github.io/whiteout/ · Demo video: _(YouTube link goes here)_
+Live demo: https://malik-builds.github.io/whiteout/ · Demo video: https://youtu.be/nqdy67Z8Emc (2:46) · Extended walkthrough: https://youtu.be/eNxGiv_V9tw (3:55)
 
 ---
 
