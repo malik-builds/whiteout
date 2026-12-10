@@ -10,12 +10,12 @@ Live demo: https://malikmarketing1011-coder.github.io/whiteout/ · Demo video: _
 
 ## What it does
 
-Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in Northeast Ohio, where it went from 39°F to 5°F in six hours), or it runs on the live forecast for your location.
+Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in Northeast Ohio, where it went from 39°F to 5°F in six hours), or it runs on the live forecast for your location. In the replay, the **real National Weather Service Cleveland bulletins** appear at the hour they were issued. The Dec 21 warning said "A flash freeze is possible", which is the same event Whiteout's detector finds from the raw hourly data.
 
 | Role | Screen | What they get |
 |---|---|---|
-| Household | **My Storm** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, and a printable fridge plan |
-| Neighbor / block captain | **My Block** | Check-in rounds where silence counts as a warning, prefilled `sms:` check-ins, and a one-text status packet with a QR code |
+| Household | **My Storm** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, a printable fridge plan, and a **stuck-in-my-car** mode (life-safety steps, a 10-minutes-per-hour engine timer, and a one-tap help text with your location) |
+| Neighbor / block captain | **My Block** | Check-in rounds where silence counts as a warning, prefilled `sms:` check-ins, and a one-text status packet with a QR code that another phone can **scan with its camera, offline** |
 | First responder | **Responders** | Households ranked by *hours until someone gets hurt*, with the reasons for each rank, plus a silence map of the blocks nobody has heard from |
 | Anyone | **Safety** | The safety agent's report card: 83 real storm questions re-tested live in the browser |
 
@@ -51,9 +51,9 @@ The injected clock makes the whole app deterministic. The replay, the unit tests
 
 ## Numbers
 
-- **81 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
+- **88 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant and the number guard.
 - **83 of 83 Guardian safety evals** pass. They re-run live on the Safety screen.
-- **39-step click-through QA** (`npm run qa`): every button, feature and screen, plus phone layout and load speed (headline visible in about 1 second on a slow 4G connection).
+- **42-step click-through QA** (`npm run qa`): every button, feature and screen, including a fake camera that scans a real packet QR code, plus phone layout and load speed (headline visible in about 1 second on a slow 4G connection).
 - **Works offline:** an automated Playwright check turns the network off, reloads, and asserts the plan, Ask Whiteout and the board all work.
 - **Accessibility:** an axe-core audit (WCAG 2 A/AA) shows zero violations on all four screens, in both the normal and the power-out theme. The timeline works from the keyboard, and the app respects reduced motion.
 - Wind chill matches the NWS chart, and frostbite bands come from the NWS wind chill chart.
@@ -73,6 +73,8 @@ Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `storm`, `block`,
 ## Data and sources
 
 - Replay weather: Open-Meteo historical archive (ERA5 reanalysis), Highland Heights, OH, Dec 22-26, 2022.
+- Replay alerts: the original NWS Cleveland Winter Storm Watch, Winter Storm Warning, Wind Chill Warning, Blizzard Warning and advisories for Cuyahoga County, from the Iowa Environmental Mesonet text archive.
+- Stranded-driver guidance: Ready.gov winter weather and NWS Cleveland's account of the 1978 blizzard.
 - Live forecast: Open-Meteo. Live alerts: National Weather Service `api.weather.gov`.
 - Safety rules: CDC carbon monoxide and frostbite guidance, NWS wind chill chart, Ready.gov winter weather, CPSC generator safety.
 - The neighbors and households in the replay are fictional.

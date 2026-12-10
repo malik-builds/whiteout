@@ -32,10 +32,10 @@ Whiteout helps people **prepare for, manage and respond to** a winter emergency.
 - **Neighbors (manage):** a block captain's check-in list. If someone older, sick or caring for a baby goes quiet for 3 hours, they move to the top. One text message carries a household's full status.
 - **First responders (respond):** every household ranked by hours until someone gets hurt, with the reasons shown, plus a silence map of the blocks nobody has heard from.
 
-When the power goes out, Whiteout switches to a black battery-saving screen and keeps working with no internet at all.
+When the power goes out, Whiteout switches to a black battery-saving screen and keeps working with no internet at all. If you're stranded on the road, a "stuck in my car" mode walks you through staying alive, runs an engine timer, and texts your location for help. In the replay, the real National Weather Service warnings from 2022 appear at the hour they were issued.
 
 ### How we built it
-React and TypeScript, built as an installable offline web app. The storm math (wind chill, flash freezes, Newton's law of cooling for the house) is written in plain TypeScript with 81 unit tests. A safety agent built on CDC and National Weather Service rules reviews every answer. A small AI model runs right on the phone and is only allowed to reword answers that are already approved.
+React and TypeScript, built as an installable offline web app. The storm math (wind chill, flash freezes, Newton's law of cooling for the house) is written in plain TypeScript with 88 unit tests. A safety agent built on CDC and National Weather Service rules reviews every answer. A small AI model runs right on the phone and is only allowed to reword answers that are already approved.
 
 ### What I wrote vs. tools I used
 All of the app's code was written during the hackathon (see the commit history). Libraries: React, Vite, vite-plugin-pwa, WebLLM, qrcode-generator, IBM Plex fonts. Data: Open-Meteo, the National Weather Service. I used Claude Code as an AI coding assistant.
@@ -58,7 +58,7 @@ A pilot with a Cleveland-area block club and community emergency response team, 
 
 **Technical execution (35%).**
 - A deterministic core in pure TypeScript: the NWS wind chill formula (verified against the NWS chart), flash-freeze and whiteout detection, the last safe travel hour, and a furnace-out forecast that integrates Newton's law of cooling against the hourly outdoor forecast.
-- **81 unit tests**, including 500 randomized round trips of the SMS packet codec, and **83 of 83 safety evals** that re-run live in the browser.
+- **88 unit tests**, including 500 randomized round trips of the SMS packet codec, and **83 of 83 safety evals** that re-run live in the browser.
 - An injected clock and data source make everything deterministic. The replay, the tests and the evals share one code path.
 - A PWA with a precached service worker. An automated Playwright check cuts the network, reloads, and asserts that the plan, the agent and the responder board still work.
 
@@ -89,7 +89,7 @@ A pilot with a Cleveland-area block club and community emergency response team, 
 - The LLM runs on the device (WebLLM, Qwen2.5 0.5B, WebGPU, about 300 MB downloaded once). It routes free-form questions the keyword router can't place, and offers simpler wording under the exact answer. A number guard rejects any rewrite that changes or invents a number, and the Guardian reviews the rewrite again. The exact, tool-built answer is always the one shown first.
 - Graceful degradation: online, then on-device, then SMS, then paper. With no model at all, the answers keep the same substance.
 
-**Proof:** 83 of 83 Guardian evals, 81 unit tests, and an automated offline test.
+**Proof:** 83 of 83 Guardian evals, 88 unit tests, and an automated offline test.
 
 ---
 
