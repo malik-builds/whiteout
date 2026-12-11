@@ -5,7 +5,7 @@ import {DEFAULT_HOUSEHOLD, sanitizeHousehold, type Household} from '../core/hous
 import type {PacketData} from '../core/packet.ts';
 import {DEMO_PACKETS} from '../data/demoBlock.ts';
 
-export type View = 'storm' | 'block' | 'board' | 'safety';
+export type View = 'home' | 'storm' | 'block' | 'board' | 'safety';
 export type Mode = 'replay' | 'live';
 export type Grid = 'up' | 'down';
 
@@ -19,6 +19,7 @@ export type State = {
   playing: boolean;
   household: Household;
   grid: Grid;
+  outageAt: number | null; // hour index when the power went out (null while it is on)
   online: boolean;
   view: View;
   done: string[]; // plan step ids the user checked off
@@ -73,7 +74,7 @@ function urlIndex(): number | null {
 }
 function urlView(): View | null {
   const v = urlParams().get('view');
-  return v === 'storm' || v === 'block' || v === 'board' || v === 'safety' ? v : null;
+  return v === 'home' || v === 'storm' || v === 'block' || v === 'board' || v === 'safety' ? v : null;
 }
 
 function initial(): State {
@@ -90,7 +91,8 @@ function initial(): State {
     household: saved.household,
     grid: online ? 'up' : 'down',
     online,
-    view: urlView() ?? 'storm',
+    view: urlView() ?? 'home',
+    outageAt: null,
     done: saved.done,
     received: [],
     checkins: {},
@@ -115,13 +117,13 @@ function reducer(state: State, action: Action): State {
     case 'household':
       return {...state, household: action.household};
     case 'grid':
-      return {...state, grid: action.grid};
+      return {...state, grid: action.grid, outageAt: action.grid === 'down' ? (state.outageAt ?? state.hourIndex) : null};
     case 'online':
-      return {...state, online: action.online, grid: action.online ? state.grid : 'down'};
+      return {...state, online: action.online, grid: action.online ? state.grid : 'down', outageAt: action.online ? state.outageAt : (state.outageAt ?? state.hourIndex)};
     case 'toggleDone':
       return {...state, done: state.done.includes(action.id) ? state.done.filter((d) => d !== action.id) : [...state.done, action.id]};
     case 'replay':
-      return {...state, mode: 'replay', storm: REPLAY, hourIndex: REPLAY_START, playing: false, alerts: [], checkins: {}};
+      return {...state, mode: 'replay', storm: REPLAY, hourIndex: REPLAY_START, playing: false, alerts: [], checkins: {}, outageAt: state.grid === 'down' ? REPLAY_START : null};
     case 'live':
       return {...state, mode: 'live', storm: action.storm, alerts: action.alerts, liveFetchedAt: action.fetchedAt, liveError: null, hourIndex: currentHourIndex(action.storm), playing: false};
     case 'liveError':
@@ -174,6 +176,10 @@ export function StoreProvider({children}: {children: ReactNode}) {
   useEffect(() => {
     document.documentElement.dataset.grid = state.grid;
   }, [state.grid]);
+
+  useEffect(() => {
+    document.documentElement.dataset.view = state.view;
+  }, [state.view]);
 
   useEffect(() => {
     if (!state.playing) return;

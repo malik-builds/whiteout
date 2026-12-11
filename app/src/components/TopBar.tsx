@@ -3,7 +3,8 @@ import {fullStamp} from '../core/format.ts';
 import {Ladder} from './Ladder.tsx';
 
 const TABS: Array<{id: View; label: string; hint: string}> = [
-  {id: 'storm', label: 'My Storm', hint: 'Household'},
+  {id: 'home', label: 'Home', hint: 'Live storm'},
+  {id: 'storm', label: 'Plan', hint: 'Household'},
   {id: 'block', label: 'My Block', hint: 'Neighbors'},
   {id: 'board', label: 'Responders', hint: 'Triage'},
   {id: 'safety', label: 'Safety', hint: 'Guardian'},

@@ -3,11 +3,12 @@ import {useStore} from '../state/store.tsx';
 import {buildPlan} from '../core/household.ts';
 import {findHazards, hourRisk} from '../core/hazards.ts';
 import {windChillF, frostbiteRisk} from '../core/physics.ts';
-import {clockTime, dayLabel, deg, hoursBetween, inHours} from '../core/format.ts';
+import {deg} from '../core/format.ts';
 import {TimeMachine} from '../components/TimeMachine.tsx';
 import {FurnaceClock} from '../components/FurnaceClock.tsx';
 import {PlanList} from '../components/PlanList.tsx';
 import {HouseholdCard} from '../components/HouseholdCard.tsx';
+import {makeHeadline} from '../core/headline.ts';
 import {AgentTrace} from '../components/AgentTrace.tsx';
 import {AskBox} from '../components/AskBox.tsx';
 import {ModeSwitch} from '../components/ModeSwitch.tsx';
@@ -70,33 +71,6 @@ export function MyStorm() {
       {stuck && <StuckInCar tempF={now.tempF} windMph={now.windMph} people={household.people} onClose={() => setStuck(false)} />}
     </main>
   );
-}
-
-type Headline = {title: string; sub: string; countdown: string | null; tone: 'calm' | 'act' | 'danger'};
-
-function makeHeadline(plan: ReturnType<typeof buildPlan>, nowTime: string, travel: 'ok' | 'caution' | 'avoid'): Headline {
-  const freeze = plan.hazards.find((z) => z.kind === 'flash-freeze');
-  if (plan.travel) {
-    const h = hoursBetween(nowTime, plan.travel.lastSafe);
-    const sub = [
-      `Roads turn dangerous at ${clockTime(plan.travel.dangerFrom)} on ${dayLabel(plan.travel.dangerFrom)}.`,
-      freeze ? `${freeze.title}.` : '',
-    ].join(' ');
-    return {title: `Be home by ${clockTime(plan.travel.lastSafe)}.`, sub, countdown: h <= 0 ? 'This is the last safe hour. Leave now or stay put.' : `${inHours(h)} left to finish errands`, tone: h <= 2 ? 'danger' : 'act'};
-  }
-  if (travel === 'avoid') {
-    const worst = plan.hazards.find((z) => z.severity === 3);
-    return {
-      title: 'Stay inside. Stay off the roads.',
-      sub: worst ? `${worst.title}. ${worst.detail}` : 'Travel is dangerous right now.',
-      countdown: null,
-      tone: 'danger',
-    };
-  }
-  if (plan.hazards.length > 0) {
-    return {title: 'Get ready.', sub: plan.hazards[0].title + '.', countdown: null, tone: 'act'};
-  }
-  return {title: 'Calm for now.', sub: 'No dangerous weather in the next few days. Your plan is saved for when it changes.', countdown: null, tone: 'calm'};
 }
 
 type NowProps = {tempF: number; windMph: number; gustMph: number; snowIn: number; travel: 'ok' | 'caution' | 'avoid'; score: number};

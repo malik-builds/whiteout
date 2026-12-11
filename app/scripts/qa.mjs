@@ -39,7 +39,67 @@ async function newPage(opts = {}) {
 }
 const clock = (page) => page.textContent('.clock-time');
 const h1 = (page) => page.textContent('main h1');
-const go = async (page, q = '') => { await page.goto(BASE + q); await page.waitForSelector('main h1'); };
+const go = async (page, q = '') => { const sep = q.includes('view=') ? q : (q ? `${q}&view=storm` : '?view=storm'); await page.goto(BASE + sep); await page.waitForSelector('main h1'); };
+const goHome = async (page, q = '') => { await page.goto(BASE + q); await page.waitForSelector('main h1'); };
+
+
+// ---------- Home: the live storm scene ----------
+{
+  const {ctx, page} = await newPage();
+  await check('home: the live scene renders real pixels (WebGL), not a blank canvas', async () => {
+    await goHome(page, '?t=2022-12-23T09:00');
+    await page.waitForTimeout(1500);
+    const shot = await page.locator('.home-canvas').screenshot();
+    const kb = Math.round(shot.length / 1024);
+    expect(kb > 60, `canvas image only ${kb} KB`);
+    return `${kb} KB frame, headline: ${await h1(page)}`;
+  });
+  await check('home: the real NWS bulletin and conditions show', async () => {
+    const alert = await page.textContent('.home-alert');
+    const now = await page.textContent('.home-now');
+    expect(/Winter Storm Warning|Blizzard|Wind Chill/.test(alert) && /Outside/.test(now), alert);
+    return alert.trim();
+  });
+  await check('home: cutting the power cools the house hour by hour and frost appears', async () => {
+    await page.click('.home-power');
+    const inside0 = await page.textContent('.home-now div:last-child dd');
+    for (let i = 0; i < 12; i++) await page.locator('.strip input').press('ArrowRight');
+    await page.waitForTimeout(1800);
+    const inside12 = await page.textContent('.home-now div:last-child dd');
+    const frost = await page.evaluate(() => Number(getComputedStyle(document.querySelector('.home-frost')).opacity));
+    expect(parseInt(inside12) < parseInt(inside0) - 10 && frost > 0.4, `${inside0} -> ${inside12}, frost ${frost}`);
+    return `${inside0} -> ${inside12} inside, frost ${frost.toFixed(2)}`;
+  });
+  await check('home: every tappable spot opens a card with real numbers', async () => {
+    const spots = await page.locator('.spot').count();
+    const titles = [];
+    for (let i = 0; i < spots; i++) {
+      await page.locator('.spot').nth(i).click();
+      titles.push(await page.textContent('.spot-card h2'));
+      expect(!/NaN|undefined|about now/.test(await page.textContent('.spot-card')), 'bad text in card');
+    }
+    await page.click('.spot-card .talk-close');
+    expect(spots >= 5, `${spots} spots`);
+    return titles.join(' | ').slice(0, 140);
+  });
+  await check('home: talk bar answers and the safety agent blocks the oven', async () => {
+    await page.click('.talk-pill >> text=Can I run the oven for heat?');
+    const verdict = await page.textContent('.talk-verdict');
+    await page.click('.talk-answer .talk-close');
+    await page.fill('.talk-bar input', 'can I drive to the store');
+    await page.press('.talk-bar input', 'Enter');
+    const a = await page.textContent('.talk-a');
+    expect(/blocked/.test(verdict) && a.length > 20, `${verdict} / ${a}`);
+    return a.slice(0, 80);
+  });
+  await check("home: I'm stuck in my car opens from the hero", async () => {
+    await page.click("text=I'm stuck in my car");
+    const ok = await page.isVisible('.stuck');
+    await page.keyboard.press('Escape');
+    expect(ok, 'stuck dialog did not open');
+  });
+  await ctx.close();
+}
 
 // ---------- My Storm ----------
 {
@@ -377,7 +437,7 @@ let packetText = '';
 // ---------- Phone layout + speed ----------
 {
   const {ctx, page} = await newPage({viewport: {width: 375, height: 812}, isMobile: true, hasTouch: true});
-  for (const v of ['storm', 'block', 'board', 'safety']) {
+  for (const v of ['home', 'storm', 'block', 'board', 'safety']) {
     await check(`phone: no sideways scroll on ${v}`, async () => {
       await go(page, `?t=2022-12-23T12:00&view=${v}`);
       const w = await page.evaluate(() => document.documentElement.scrollWidth);

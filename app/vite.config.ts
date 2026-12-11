@@ -28,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         // Everything the app needs is precached, so it opens with no signal at all.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2,json}'],
         navigateFallback: 'index.html',
         // The on-device AI runtime is ~6 MB; precache it so the model works with no signal.
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
