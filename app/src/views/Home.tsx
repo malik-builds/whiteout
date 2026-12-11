@@ -9,6 +9,7 @@ import {makeHeadline} from '../core/headline.ts';
 import {clockTime, dayLabel, deg, inHours} from '../core/format.ts';
 import {replayAlerts} from '../data/nws2022.ts';
 import {NEIGHBORS} from '../data/demoBlock.ts';
+import {neighborRows, countNeedingYou} from '../core/neighborStatus.ts';
 import {TalkBar} from '../components/home/TalkBar.tsx';
 import {StuckInCar} from '../components/StuckInCar.tsx';
 
@@ -121,7 +122,7 @@ export function Home() {
         {open && (
           <SpotCard id={open} onClose={() => setOpen(null)} onStuck={() => { setOpen(null); setStuck(true); }}
             indoorF={scene.indoorF} powerOn={powerOn} plan={plan} nowTime={now.time} hours={storm.hours.slice(hourIndex)}
-            needYou={neighborsNeedingYou(packets, now.time)} />
+            needYou={countNeedingYou(neighborRows(NEIGHBORS, packets, state.checkins, now.time))} />
         )}
 
         <div className="home-bottom">
@@ -140,14 +141,6 @@ function spotAlarm(id: SpotId, indoorF: number, travel: string, powerOn: boolean
   if (id === 'car') return travel === 'avoid';
   if (id === 'chimney') return !powerOn;
   return false;
-}
-
-function neighborsNeedingYou(packets: ReturnType<typeof usePackets>, now: string): number {
-  return NEIGHBORS.filter((n) => {
-    const mine = packets.filter((p) => p.id === n.id && p.sentAt <= now).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
-    const last = mine[mine.length - 1];
-    return last && last.status !== 'ok';
-  }).length;
 }
 
 type CardProps = {

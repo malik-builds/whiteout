@@ -4,10 +4,9 @@ import {NEIGHBORS} from '../data/demoBlock.ts';
 import {encodePacket, decodeAll, packetToSmsLink, SMS_LIMIT, type PacketData, type Need} from '../core/packet.ts';
 import {addHours, ago, clockTime, hoursBetween, inHours} from '../core/format.ts';
 import {rankHouseholds} from '../core/triage.ts';
+import {neighborRows, countNeedingYou, SILENCE_ALARM_H} from '../core/neighborStatus.ts';
 import {QrCode} from '../components/QrCode.tsx';
 import {QrScanner} from '../components/QrScanner.tsx';
-
-const SILENCE_ALARM_H = 3;
 
 function platform(): 'ios' | 'android' {
   return /iPhone|iPad|Macintosh/i.test(navigator.userAgent) ? 'ios' : 'android';
@@ -17,22 +16,14 @@ export function MyBlock() {
   const {state} = useStore();
   const packets = usePackets();
   const now = state.storm.hours[state.hourIndex].time;
-  const rows = useMemo(() => NEIGHBORS.map((n) => {
-    const mine = packets.filter((p) => p.id === n.id).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
-    const latest = mine[mine.length - 1] ?? null;
-    const heard = [latest?.sentAt, state.checkins[n.id]].filter((x): x is string => Boolean(x) && x! <= now).sort().pop() ?? null;
-    const silenceH = heard ? hoursBetween(heard, now) : null;
-    const vulnerable = Boolean(latest && (latest.flags.older || latest.flags.infant || latest.flags.powerMedical || latest.flags.mobility || latest.flags.fridgeMeds));
-    const alarm = silenceH !== null && silenceH >= SILENCE_ALARM_H && vulnerable;
-    return {n, latest, silenceH, alarm};
-  }), [packets, state.checkins, now]);
+  const rows = useMemo(() => neighborRows(NEIGHBORS, packets, state.checkins, now), [packets, state.checkins, now]);
   const forecast = useMemo(() => state.storm.hours.slice(state.hourIndex).map((h) => h.tempF), [state.storm, state.hourIndex]);
   const order = useMemo(() => {
     const ranked = rankHouseholds(packets.filter((p) => p.block === 'HH-12'), now, forecast);
     return new Map(ranked.map((r, i) => [r.packet.id, i]));
   }, [packets, now, forecast]);
   const sorted = [...rows].sort((a, b) => (order.get(a.n.id) ?? 99) - (order.get(b.n.id) ?? 99));
-  const needYou = rows.filter((r) => r.alarm || r.latest?.status === 'help' || r.latest?.status === 'emergency').length;
+  const needYou = countNeedingYou(rows);
 
   return (
     <main className="view block-view" id="main">
