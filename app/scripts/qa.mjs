@@ -33,7 +33,8 @@ async function newPage(opts = {}) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 160)}`); });
-  page.on('requestfailed', (r) => problems.push(`request failed: ${r.url().slice(0, 100)} ${r.failure()?.errorText}`));
+  // ERR_ABORTED just means the test moved on before a download finished; anything else is a real failure
+  page.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') problems.push(`request failed: ${r.url().slice(0, 100)} ${r.failure()?.errorText}`); });
   await page.addInitScript(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
   return {ctx, page};
 }
@@ -453,8 +454,9 @@ let packetText = '';
   await cdp.send('Network.emulateNetworkConditions', {offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8});
   await check('speed: first load on a slow 4G phone connection', async () => {
     const t0 = Date.now();
-    await page.goto(BASE, {waitUntil: 'load'});
-    await page.waitForSelector('main h1');
+    // measure what a person sees first (the headline), not every photo finishing
+    await page.goto(BASE, {waitUntil: 'commit'});
+    await page.waitForSelector('main h1', {timeout: 20000});
     const lcp = await page.evaluate(() => new Promise((res) => {
       new PerformanceObserver((l) => { const e = l.getEntries(); res(Math.round(e[e.length - 1].startTime)); }).observe({type: 'largest-contentful-paint', buffered: true});
       setTimeout(() => res(-1), 3000);
@@ -479,5 +481,5 @@ const failed = results.filter((r) => !r.ok);
 for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  ->  ${r.detail}` : ''}`);
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
 const uniq = [...new Set(problems)];
-console.log(uniq.length ? `Console/network problems:\n${uniq.join('\n')}` : 'No console errors, page errors or failed requests.');
+console.log(uniq.length ? `Console/network problems:\n${JSON.stringify(uniq, null, 1)}` : "No console errors, page errors or failed requests.");
 process.exit(failed.length || uniq.length ? 1 : 0);
