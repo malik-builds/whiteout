@@ -10,6 +10,9 @@ Live demo: https://malik-builds.github.io/whiteout/ · Demo video: https://youtu
 
 ## What it does
 
+**The home screen is your house in the storm.** A real photograph of a snowy house at night comes alive with WebGL effects driven by the real hourly weather: snow and wind that build with the storm, whiteout haze, lights that flicker and go dark when you cut the power, and real frost creeping across the glass as the indoor temperature falls. Tap the living room, pipes, car, furnace, front door or upstairs window to see what matters there right now, or ask out loud with the Talk button and hear the answer spoken back.
+
+
 Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in Northeast Ohio, where it went from 39°F to 5°F in six hours), or it runs on the live forecast for your location. In the replay, the **real National Weather Service Cleveland bulletins** appear at the hour they were issued. The Dec 21 warning said "A flash freeze is possible", which is the same event Whiteout's detector finds from the raw hourly data.
 
 | Role | Screen | What they get |
@@ -51,9 +54,9 @@ The injected clock makes the whole app deterministic. The replay, the unit tests
 
 ## Numbers
 
-- **97 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant, the number guard and the live-forecast parser, with **99% line coverage** of the core.
+- **101 unit tests**, all passing (`npm test`). They cover the physics, hazards, plan, packet codec (500 randomized round trips), triage, Guardian, assistant, the number guard and the live-forecast parser, with **99% line coverage** of the core.
 - **167 of 167 Guardian safety evals** pass (including 78 tricky questions written by a separate adversarial tester). They re-run live on the Safety screen.
-- **45-step click-through QA** (`npm run qa`): every button, feature and screen, including a fake camera that scans a real packet QR code, plus phone layout and load speed (headline visible in about 1 second on a slow 4G connection).
+- **52-step click-through QA** (`npm run qa`): every button, feature and screen, including a fake camera that scans a real packet QR code, plus phone layout and load speed (headline visible in about 1 second on a slow 4G connection).
 - **Works offline:** an automated Playwright check turns the network off, reloads, and asserts the plan, Ask Whiteout and the board all work.
 - **Accessibility:** an axe-core audit (WCAG 2 A/AA) shows zero violations on all four screens, in both the normal and the power-out theme. The timeline works from the keyboard, and the app respects reduced motion.
 - Wind chill matches the NWS chart, and frostbite bands come from the NWS wind chill chart.
@@ -77,6 +80,7 @@ Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `storm`, `block`,
 - Stranded-driver guidance: Ready.gov winter weather and NWS Cleveland's account of the 1978 blizzard.
 - Live forecast: Open-Meteo. Live alerts: National Weather Service `api.weather.gov`.
 - Safety rules: CDC carbon monoxide and frostbite guidance, NWS wind chill chart, Ready.gov winter weather, CPSC generator safety.
+- Home screen photos: house at night by Allen Boguslavsky, window frost by Raisa Milova, both on Unsplash under the Unsplash License.
 - The neighbors and households in the replay are fictional.
 
 The furnace-out clock is an estimate (an insulation-class time constant), and the app labels it as one. Whiteout is a planning aid, not a replacement for 911.
