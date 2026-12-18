@@ -4,7 +4,7 @@
 
 Storms knock out power and internet exactly when people need help most. Whiteout plans for the storm before it hits. After the power fails it keeps running on the phone, and it connects households, neighbors and first responders over plain text messages.
 
-Live demo: https://malik-builds.github.io/whiteout/ · Demo video: https://youtu.be/nqdy67Z8Emc (2:46) · Hackstead cut: https://youtu.be/mgM01VC54og (3:00)
+Live demo: https://malik-builds.github.io/whiteout/ · Demo video: https://youtu.be/erAvrFoGWBk (2:40) · Hackstead cut: https://youtu.be/jrpXYp9KdZY (3:00)
 
 ---
 
@@ -17,7 +17,7 @@ Whiteout replays a real storm (the December 23, 2022 Christmas blizzard in North
 
 | Role | Screen | What they get |
 |---|---|---|
-| Household | **My Storm** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, a printable fridge plan, and a **stuck-in-my-car** mode (life-safety steps, a 10-minutes-per-hour engine timer, and a one-tap help text with your location) |
+| Household | **Plan** | A plan in deadline order ("Be home by 2:00 AM"), a furnace-out clock that shows when the pipes freeze and when the house gets dangerous for people, Ask Whiteout, a printable fridge plan, and a **stuck-in-my-car** mode (life-safety steps, a 10-minutes-per-hour engine timer, and a one-tap help text with your location) |
 | Neighbor / block captain | **My Block** | Check-in rounds where silence counts as a warning, prefilled `sms:` check-ins, and a one-text status packet with a QR code that another phone can **scan with its camera, offline** |
 | First responder | **Responders** | Households ranked by *hours until someone gets hurt*, with the reasons for each rank, plus a silence map of the blocks nobody has heard from |
 | Anyone | **Safety** | The safety agent's report card: 167 real storm questions re-tested live in the browser |
@@ -71,7 +71,7 @@ npm test         # unit tests
 npm run build    # production build with service worker in app/dist
 ```
 
-Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `storm`, `block`, `board`, `safety`).
+Deep links for demos: `?t=2022-12-23T10:00&view=board` (views: `home`, `storm` for the Plan screen, `block`, `board`, `safety`).
 
 ## Data and sources
 
